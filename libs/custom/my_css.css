@@ -1541,8 +1541,12 @@ a:focus {
   min-height: 300px;
 }
 
+/* as tall as its card (the description beside it grows with surface hints, climbs and the
+   legend), at least 200px; on its own row (narrow screens) just the 200px */
 .course-map {
-  height: 200px;
+  align-self: stretch;
+  margin: 0.8rem 1rem 0.8rem 1.4rem;  /* some room inside the card's own padding */
+  height: auto;
   min-height: 200px;
   min-width: 250px;
   flex: 1 1 300px;
@@ -1575,6 +1579,7 @@ a:focus {
 
 .course-info {
   flex: 1 1 250px;
+  align-self: center;  /* the card stretches the map, not the description */
   margin: 2px 0;
   line-height: 0.5;
   /* font-size: 0.95rem;*/
@@ -1588,6 +1593,72 @@ a:focus {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+}
+
+/* "0.2 km cobbles" on road courses (addCobblesHint in gpx.html) */
+/* all rough surfaces on one line, wrapping only on narrow cards */
+.course-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  font-size: 0.9em;
+  line-height: 1.3;  /* .course-info squeezes lines to 0.5, which a wrapped line would overlap */
+  opacity: 0.8;
+}
+
+.course-hint .surface-swatch {
+  vertical-align: middle;
+}
+
+/* plain text that can be clicked (undoing skeleton's button look): the surface hints,
+   "Copy link" and the climbs below the profile */
+.course-hint .course-hint-btn,
+.course-links .course-link-btn,
+.profile-climbs .profile-climb-btn {
+  display: inline;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.course-hint .course-hint-btn:hover,
+.course-hint .course-hint-btn:focus-visible,
+.course-links .course-link-btn:hover,
+.course-links .course-link-btn:focus-visible,
+.profile-climbs .profile-climb-btn:hover,
+.profile-climbs .profile-climb-btn:focus-visible {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+/* "Download GPX   🔗 Copy link"; the last line of the block, so no gap below */
+.course-card .course-info .course-links {
+  margin-bottom: 0;
+}
+
+.course-links .course-link-btn {
+  margin-left: 1.2rem;
+  font-size: 0.9em;
+  opacity: 0.75;
+}
+
+/* the course a link (gpx.html#<slug>) opened lights up briefly */
+.course-card.course-flash {
+  animation: course-flash 1.8s ease;
+}
+
+@keyframes course-flash {
+  0%, 35% { box-shadow: 0 0 0 4px blueviolet; }
+  100% { box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
 }
 
 .course-surface {
@@ -2270,6 +2341,55 @@ body.map-fullscreen-open {
   margin-left: 5rem;  /* room for the elevation labels */
   touch-action: pan-y;  /* horizontal finger drags scrub the profile, vertical ones scroll */
   cursor: crosshair;
+  user-select: none;  /* dragging across it marks a part to zoom to, not text */
+}
+
+/* the climbs, shaded behind the profile; stronger while hovered (in it or in the list) */
+.profile-climb {
+  fill: blueviolet;
+  fill-opacity: 0.07;
+  transition: fill-opacity 0.15s;
+}
+
+.profile-climb.hot {
+  fill-opacity: 0.22;
+}
+
+/* the part being dragged across, to zoom the map to */
+.profile-select {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(138, 43, 226, 0.15);
+  border-left: 1px solid blueviolet;
+  border-right: 1px solid blueviolet;
+  pointer-events: none;
+}
+
+.profile-select[hidden] {
+  display: none;
+}
+
+/* "Climbs  ↗ 1.1 km · 4.2%  ↗ 0.7 km · 3.3%" below the profile */
+.profile-climbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.2rem;
+  margin-left: 5rem;
+  margin-top: 0.8rem;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: #777;
+}
+
+.profile-climbs-label {
+  font-weight: 600;
+}
+
+.profile-climbs .profile-climb-btn i {
+  color: blueviolet;
+  margin-right: 0.2rem;
 }
 
 .profile-plot svg {
@@ -2410,6 +2530,73 @@ body.map-fullscreen-open {
   border-top: 1px solid rgba(62, 46, 87, 0.2);
 }
 
+/* "Show OpenStreetMap under the map?" for visitors who come by a link to one course
+   (askForOsm in gpx.html): a small box at the bottom of the window */
+.osm-ask {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 2000;  /* above the maps' controls */
+  transform: translateX(-50%);
+  width: min(36rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 1.2rem 1.6rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(62, 46, 87, 0.25);
+  border: 1px solid rgba(138, 43, 226, 0.25);
+  animation: osm-ask-in 0.3s ease;
+}
+
+@keyframes osm-ask-in {
+  from { opacity: 0; transform: translate(-50%, 1rem); }
+}
+
+.osm-ask p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.osm-ask-title {
+  font-weight: 600;
+}
+
+.osm-ask-title i {
+  color: blueviolet;
+  margin-right: 0.3rem;
+}
+
+.osm-ask-note {
+  margin-top: 0.4rem !important;
+  font-size: 1.2rem;
+  color: #777;
+}
+
+.osm-ask-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.osm-ask-buttons button {
+  margin: 0;
+  padding: 0 1.4rem;
+}
+
+.osm-ask-buttons .osm-ask-yes {
+  color: #fff;
+  background-color: blueviolet;
+  border-color: blueviolet;
+}
+
+.osm-ask-buttons .osm-ask-yes:hover,
+.osm-ask-buttons .osm-ask-yes:focus {
+  color: #fff;
+  background-color: #7a1fd0;
+  border-color: #7a1fd0;
+}
+
 .osm-note {
   max-width: 400px;
   margin: 0;
@@ -2542,7 +2729,7 @@ body.map-fullscreen-open {
     }
 
     .course-map {
-      margin-top: 1rem;
+      margin: 1rem 0.4rem 0.4rem;  /* little room to spare at the sides on a phone */
     }
 }
 
@@ -3700,6 +3887,13 @@ html[data-theme="dark"] #resetFilter {
 html[data-theme="dark"] #resetFilter:hover { background-color: rgba(176, 138, 245, 0.15); }
 html[data-theme="dark"] .osm-toggle { border-top-color: rgba(205, 188, 235, 0.2); }
 html[data-theme="dark"] .osm-note { color: var(--text-muted); }
+html[data-theme="dark"] .osm-ask {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+html[data-theme="dark"] .osm-ask-note { color: var(--text-muted); }
+html[data-theme="dark"] .osm-ask-title i { color: var(--violet); }
 html[data-theme="dark"] .gpx-item:hover { background: rgba(255, 105, 180, 0.12); }
 
 html[data-theme="dark"] .course-card { background-color: var(--surface); }
@@ -3792,7 +3986,16 @@ html[data-theme="dark"] .leaflet-container .reverse-btn.active {
 
 html[data-theme="dark"] .profile-label,
 html[data-theme="dark"] .profile-axis,
-html[data-theme="dark"] .profile-legend { color: var(--text-muted); }
+html[data-theme="dark"] .profile-legend,
+html[data-theme="dark"] .profile-climbs { color: var(--text-muted); }
+html[data-theme="dark"] .profile-climb { fill: var(--violet); fill-opacity: 0.1; }
+html[data-theme="dark"] .profile-climb.hot { fill-opacity: 0.28; }
+html[data-theme="dark"] .profile-climbs .profile-climb-btn i { color: var(--violet); }
+html[data-theme="dark"] .profile-select { border-color: var(--violet); }
+html[data-theme="dark"] .course-card.course-flash { animation-name: course-flash-dark; }
+@keyframes course-flash-dark {
+  0%, 35% { box-shadow: 0 0 0 4px var(--violet); }
+}
 html[data-theme="dark"] .profile-tip { background: rgba(33, 31, 40, 0.92); }
 html[data-theme="dark"] .profile-cursor { border-left-color: var(--violet); }
 

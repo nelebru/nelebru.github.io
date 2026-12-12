@@ -38,9 +38,9 @@
   "distance_km": 89.135,
   "summary_km": {
    "road": 68.6,
-   "cycle_path": 18.8,
-   "gravel": 1.54,
-   "cobbles": 0.2
+   "cycle_path": 18.79,
+   "cobbles": 1.27,
+   "gravel": 0.47
   },
   "runs": [
    [
@@ -86,7 +86,7 @@
    [
     10.377,
     11.448,
-    "gravel"
+    "cobbles"
    ],
    [
     11.448,
@@ -184,11 +184,11 @@
   "distance_km": 40.119,
   "summary_km": {
    "road": 14.16,
-   "gravel": 13.02,
+   "gravel": 12.17,
    "unpaved": 10.8,
    "cycle_path": 1.88,
-   "unknown": 0.17,
-   "cobbles": 0.11
+   "cobbles": 0.95,
+   "unknown": 0.17
   },
   "runs": [
    [
@@ -369,7 +369,7 @@
    [
     29.103,
     29.948,
-    "gravel"
+    "cobbles"
    ],
    [
     29.948,
@@ -693,11 +693,10 @@
  "70k_South_East": {
   "distance_km": 72.277,
   "summary_km": {
-   "road": 48.36,
+   "road": 49.29,
    "cycle_path": 20.34,
-   "gravel": 2.05,
-   "unpaved": 0.8,
-   "cobbles": 0.73
+   "cobbles": 1.92,
+   "gravel": 0.73
   },
   "runs": [
    [
@@ -728,7 +727,7 @@
    [
     7.831,
     8.902,
-    "gravel"
+    "cobbles"
    ],
    [
     8.902,
@@ -747,11 +746,6 @@
    ],
    [
     12.039,
-    12.121,
-    "unpaved"
-   ],
-   [
-    12.121,
     18.046,
     "road"
    ],
@@ -772,58 +766,48 @@
    ],
    [
     31.808,
-    32.523,
-    "unpaved"
-   ],
-   [
-    32.523,
     35.544,
     "road"
    ],
    [
     35.544,
     36.273,
+    "gravel"
+   ],
+   [
+    36.273,
+    60.561,
+    "road"
+   ],
+   [
+    60.561,
+    62.288,
+    "cycle_path"
+   ],
+   [
+    62.288,
+    62.893,
+    "road"
+   ],
+   [
+    62.893,
+    63.648,
+    "cycle_path"
+   ],
+   [
+    63.648,
+    64.494,
     "cobbles"
    ],
    [
-    36.273,
-    60.561,
-    "road"
-   ],
-   [
-    60.561,
-    62.288,
-    "cycle_path"
-   ],
-   [
-    62.288,
-    62.893,
-    "road"
-   ],
-   [
-    62.893,
-    63.648,
-    "cycle_path"
-   ],
-   [
-    63.648,
-    64.494,
-    "gravel"
-   ],
-   [
     64.494,
     68.943,
     "cycle_path"
    ],
    [
     68.943,
-    69.492,
-    "road"
-   ],
-   [
-    69.492,
     69.63,
-    "gravel"
+    "road"
    ],
    [
     69.63,
@@ -1378,23 +1362,12 @@
  "Beautiful_South": {
   "distance_km": 70.421,
   "summary_km": {
-   "road": 66.95,
-   "cycle_path": 3.34,
-   "gravel": 0.14
+   "road": 67.09,
+   "cycle_path": 3.34
   },
   "runs": [
    [
     0.0,
-    49.726,
-    "road"
-   ],
-   [
-    49.726,
-    49.814,
-    "gravel"
-   ],
-   [
-    49.814,
     57.139,
     "road"
    ],
@@ -1425,13 +1398,8 @@
    ],
    [
     63.188,
-    70.132,
-    "road"
-   ],
-   [
-    70.132,
     70.182,
-    "gravel"
+    "road"
    ],
    [
     70.182,
@@ -1895,11 +1863,11 @@
  "CTF_Ride": {
   "distance_km": 108.975,
   "summary_km": {
-   "gravel": 42.91,
-   "unpaved": 31.8,
+   "gravel": 40.99,
+   "unpaved": 31.79,
    "road": 26.69,
    "cycle_path": 6.99,
-   "cobbles": 0.45,
+   "cobbles": 2.37,
    "unknown": 0.14
   },
   "runs": [
@@ -1926,7 +1894,7 @@
    [
     7.611,
     8.682,
-    "gravel"
+    "cobbles"
    ],
    [
     8.682,
@@ -2446,7 +2414,7 @@
    [
     98.414,
     99.259,
-    "gravel"
+    "cobbles"
    ],
    [
     99.259,
@@ -2542,10 +2510,8 @@
  "Classic_East": {
   "distance_km": 69.746,
   "summary_km": {
-   "road": 52.25,
-   "cycle_path": 17.31,
-   "unpaved": 0.13,
-   "gravel": 0.06
+   "road": 52.44,
+   "cycle_path": 17.31
   },
   "runs": [
    [
@@ -2615,11 +2581,6 @@
    ],
    [
     53.557,
-    53.691,
-    "unpaved"
-   ],
-   [
-    53.691,
     53.896,
     "road"
    ],
@@ -2630,11 +2591,6 @@
    ],
    [
     54.443,
-    54.5,
-    "gravel"
-   ],
-   [
-    54.5,
     55.021,
     "road"
    ],
@@ -2658,11 +2614,11 @@
  "Convex_Gravel": {
   "distance_km": 70.852,
   "summary_km": {
-   "gravel": 24.12,
+   "gravel": 23.05,
    "unpaved": 21.13,
    "road": 19.37,
    "cycle_path": 5.98,
-   "cobbles": 0.2,
+   "cobbles": 1.27,
    "unknown": 0.06
   },
   "runs": [
@@ -2744,7 +2700,7 @@
    [
     8.944,
     10.015,
-    "gravel"
+    "cobbles"
    ],
    [
     10.015,
@@ -3128,11 +3084,11 @@
  "Draegerweg-Gravel": {
   "distance_km": 46.217,
   "summary_km": {
-   "gravel": 19.65,
+   "gravel": 18.81,
    "road": 11.69,
    "cycle_path": 7.52,
-   "unpaved": 7.25,
-   "cobbles": 0.11
+   "unpaved": 7.24,
+   "cobbles": 0.95
   },
   "runs": [
    [
@@ -3308,7 +3264,7 @@
    [
     34.243,
     35.089,
-    "gravel"
+    "cobbles"
    ],
    [
     35.089,
@@ -3805,9 +3761,8 @@
  "Grinau-Linau-Lankau": {
   "distance_km": 73.141,
   "summary_km": {
-   "road": 68.74,
-   "cycle_path": 4.1,
-   "gravel": 0.29
+   "road": 69.04,
+   "cycle_path": 4.1
   },
   "runs": [
    [
@@ -3832,11 +3787,6 @@
    ],
    [
     57.258,
-    57.49,
-    "gravel"
-   ],
-   [
-    57.49,
     58.112,
     "road"
    ],
@@ -3857,13 +3807,8 @@
    ],
    [
     61.143,
-    62.687,
-    "road"
-   ],
-   [
-    62.687,
     62.748,
-    "gravel"
+    "road"
    ],
    [
     62.748,
@@ -4274,10 +4219,9 @@
  "Hilly-curvy-afterwork": {
   "distance_km": 45.141,
   "summary_km": {
-   "road": 41.86,
+   "road": 41.99,
    "cycle_path": 2.92,
-   "cobbles": 0.23,
-   "gravel": 0.13
+   "cobbles": 0.23
   },
   "runs": [
    [
@@ -4338,7 +4282,7 @@
    [
     29.108,
     29.239,
-    "gravel"
+    "road"
    ],
    [
     29.239,
@@ -5001,7 +4945,7 @@
   "summary_km": {
    "road": 64.19,
    "cycle_path": 12.36,
-   "gravel": 0.85
+   "cobbles": 0.84
   },
   "runs": [
    [
@@ -5067,7 +5011,7 @@
    [
     62.879,
     63.724,
-    "gravel"
+    "cobbles"
    ],
    [
     63.724,
@@ -5104,10 +5048,10 @@
  "Rund_um_Ratzeburg": {
   "distance_km": 89.135,
   "summary_km": {
-   "road": 68.6,
-   "cycle_path": 18.8,
-   "gravel": 1.54,
-   "cobbles": 0.2
+   "road": 69.01,
+   "cycle_path": 18.79,
+   "cobbles": 1.27,
+   "gravel": 0.07
   },
   "runs": [
    [
@@ -5153,7 +5097,7 @@
    [
     10.377,
     11.448,
-    "gravel"
+    "cobbles"
    ],
    [
     11.448,
@@ -5227,13 +5171,8 @@
    ],
    [
     79.287,
-    80.937,
-    "road"
-   ],
-   [
-    80.937,
     81.342,
-    "gravel"
+    "road"
    ],
    [
     81.342,
@@ -5250,19 +5189,13 @@
  "Rund_um_Siebenbaeumen": {
   "distance_km": 58.306,
   "summary_km": {
-   "road": 54.18,
+   "road": 54.26,
    "cycle_path": 3.91,
-   "unknown": 0.14,
-   "unpaved": 0.08
+   "unknown": 0.14
   },
   "runs": [
    [
     0.0,
-    0.076,
-    "unpaved"
-   ],
-   [
-    0.076,
     6.185,
     "road"
    ],
@@ -5331,10 +5264,9 @@
  "Salem_Asphalt": {
   "distance_km": 86.206,
   "summary_km": {
-   "road": 73.18,
+   "road": 73.52,
    "cycle_path": 12.27,
-   "gravel": 0.42,
-   "unpaved": 0.34
+   "cobbles": 0.42
   },
   "runs": [
    [
@@ -5365,7 +5297,7 @@
    [
     9.034,
     9.451,
-    "gravel"
+    "cobbles"
    ],
    [
     9.451,
@@ -5389,13 +5321,8 @@
    ],
    [
     75.292,
-    76.147,
-    "road"
-   ],
-   [
-    76.147,
     76.485,
-    "unpaved"
+    "road"
    ],
    [
     76.485,
@@ -6338,9 +6265,8 @@
  "The-shortest-course-on-Salem-asphalt": {
   "distance_km": 73.23,
   "summary_km": {
-   "road": 62.22,
+   "road": 62.35,
    "cycle_path": 10.76,
-   "unpaved": 0.14,
    "cobbles": 0.12
   },
   "runs": [
@@ -6396,11 +6322,6 @@
    ],
    [
     26.755,
-    26.893,
-    "unpaved"
-   ],
-   [
-    26.893,
     69.604,
     "road"
    ],
@@ -6514,9 +6435,8 @@
  "Time_Trial": {
   "distance_km": 51.199,
   "summary_km": {
-   "road": 38.65,
-   "cycle_path": 12.47,
-   "unpaved": 0.07
+   "road": 38.73,
+   "cycle_path": 12.47
   },
   "runs": [
    [
@@ -6562,7 +6482,7 @@
    [
     41.071,
     41.143,
-    "unpaved"
+    "road"
    ],
    [
     41.143,
@@ -6673,10 +6593,9 @@
  "Zarrentin-Moelln": {
   "distance_km": 129.709,
   "summary_km": {
-   "road": 115.46,
+   "road": 115.8,
    "cycle_path": 12.67,
-   "cobbles": 1.24,
-   "unpaved": 0.34
+   "cobbles": 1.25
   },
   "runs": [
    [
@@ -6816,13 +6735,8 @@
    ],
    [
     117.628,
-    118.482,
-    "road"
-   ],
-   [
-    118.482,
     118.82,
-    "unpaved"
+    "road"
    ],
    [
     118.82,
@@ -6850,10 +6764,10 @@
   "distance_km": 90.565,
   "summary_km": {
    "road": 71.86,
-   "cycle_path": 17.03,
-   "gravel": 1.14,
+   "cycle_path": 17.04,
+   "cobbles": 1.26,
    "unpaved": 0.34,
-   "cobbles": 0.2
+   "gravel": 0.07
   },
   "runs": [
    [
@@ -6914,7 +6828,7 @@
    [
     10.422,
     11.492,
-    "gravel"
+    "cobbles"
    ],
    [
     11.492,

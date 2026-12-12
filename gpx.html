@@ -192,6 +192,45 @@ osmToggleBtns.forEach(btn => btn.addEventListener("click", function () {
     });
 }));
 
+// A visitor who comes by a link to one course (openFromHash) is asked once, in a small box
+// at the bottom of the window, whether to show OpenStreetMap under the maps. "Show map"
+// presses the toggle above (which keeps every map and button in step); nothing is
+// remembered, so the next visit asks again and no tiles load without a click.
+function askForOsm() {
+    if (osmEnabled || document.querySelector(".osm-ask")) return;
+    const box = document.createElement("div");
+    box.className = "osm-ask";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-labelledby", "osmAskTitle");
+    box.innerHTML = `
+        <p class="osm-ask-title" id="osmAskTitle">
+            <i class="fa-solid fa-map" aria-hidden="true"></i> Show OpenStreetMap under the map?
+        </p>
+        <p class="osm-ask-note">
+            The map tiles come from the OpenStreetMap Foundation (UK), which then gets your
+            IP address. <a href="${baseUrl}/privacy/">Privacy policy</a>
+        </p>
+        <div class="osm-ask-buttons">
+            <button type="button" class="osm-ask-yes">Show map</button>
+            <button type="button" class="osm-ask-no">No, thanks</button>
+        </div>`;
+    document.body.appendChild(box);
+
+    const close = () => {
+        box.remove();
+        document.removeEventListener("keydown", onKey);
+    };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    box.querySelector(".osm-ask-yes").addEventListener("click", () => {
+        if (!osmEnabled) osmToggleBtns[0]?.click();
+        close();
+    });
+    box.querySelector(".osm-ask-no").addEventListener("click", close);
+    // the toggle on the page answers it as well
+    osmToggleBtns.forEach(btn => btn.addEventListener("click", close, { once: true }));
+}
+
 /* ---------- Likes (hearts on the course maps) ---------- */
 
 // Counts come from the Cloudflare Worker. Which courses this browser has liked is
@@ -1015,7 +1054,64 @@ document.addEventListener("DOMContentLoaded", () => {
     sortDirBtn.textContent = "▲";  // arrow matches state
 
     applyFilters();
+    openFromHash();
   });
+
+  /* ---------- Link to one course (gpx.html#<slug>) ---------- */
+
+  // scrolls to the course the address names; if the filters hide it, they are opened up
+  // (all places, surfaces and distances) first. Its map loads as it comes into view.
+  function openFromHash() {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    if (!slug || !allCourses.some(c => courseSlug(c.name) === slug)) return;
+    const find = () => [...list.querySelectorAll(".course-card")].find(card => card.dataset.slug === slug);
+    if (!find()) {
+      minSlider.value = 0;
+      maxSlider.value = 300;
+      locationSelect.value = "";
+      surfaceSelect.value = "";
+      updateSliderUI();
+      applyFilters();
+    }
+    const card = find();
+    if (!card) return;
+    flashCard(card, false);
+    keepInView(card);
+    askForOsm();
+  }
+
+  // While the page settles, what is above the card still grows (images, the cards' surface
+  // hints and profiles, the overview) and the list slides in, pushing the card out of
+  // place. So for a few seconds it is put back in the middle of the window whenever it
+  // has moved, until the reader scrolls or clicks themselves.
+  function keepInView(card) {
+    const until = performance.now() + 4000;
+    const stopEvents = ["wheel", "touchstart", "keydown", "pointerdown"];
+    let done = false;
+    const stop = e => {
+      // answering the OpenStreetMap question (askForOsm) isn't moving on
+      if (e && e.target && e.target.closest && e.target.closest(".osm-ask")) return;
+      done = true;
+      stopEvents.forEach(type => window.removeEventListener(type, stop, true));
+    };
+    stopEvents.forEach(type => window.addEventListener(type, stop, { capture: true, passive: true }));
+    (function check() {
+      if (done || !card.isConnected || performance.now() > until) return stop();
+      // the middle of the part of the window below the fixed navbar (scroll-padding-top)
+      const navbar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const visible = window.innerHeight - navbar;
+      const r = card.getBoundingClientRect();
+      // a card taller than that keeps its top in view instead
+      const off = r.height > visible
+        ? r.top - navbar - 20
+        : r.top + r.height / 2 - (navbar + visible / 2);
+      // instantly: the page scrolls smoothly (my_css.css), which would lag behind
+      if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: "instant" });
+      requestAnimationFrame(check);
+    })();
+  }
+
+  window.addEventListener("hashchange", openFromHash);
 
   /* ---------- Slider UI ---------- */
 
@@ -1126,6 +1222,8 @@ document.addEventListener("DOMContentLoaded", () => {
   courses.forEach((c, i) => {
     const card = document.createElement("div");
     card.className = "course-card";
+    // gpx.html#<slug> opens the page at this course (openFromHash)
+    card.dataset.slug = courseSlug(c.name);
 
     const isGravel = normalize(c.surface || "") === "gravel";
     // read by the map code: gravel courses show all surfaces, road courses only the exceptions
@@ -1140,7 +1238,13 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="course-meta">
             <p>${c.distance} km · ${c.elevation_gain} hm</p>
             <p>${c.location}</p>
-            <a href="${baseUrl}/${c.file}">Download GPX</a>
+            <p class="course-links">
+              <a href="${baseUrl}/${c.file}">Download GPX</a>
+              <button type="button" class="course-link-btn" title="Copy a link to this course">
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                <span class="course-link-label">Copy link</span>
+              </button>
+            </p>
           </div>
           <span class="course-surface ${isGravel ? "gravel" : "road"}" title="${surfaceLabel}">
             <i class="fa-solid ${surfaceIcon}" aria-hidden="true"></i>
@@ -1153,6 +1257,8 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     list.appendChild(card);
+    if (!isGravel) addSurfaceHints(card, c.file);
+    card.querySelector(".course-link-btn").addEventListener("click", e => copyCourseLink(card, e.currentTarget));
 
     // re-create map EVERY time, but only when it scrolls into reach
     const mapEl = card.querySelector(".course-map");
@@ -1166,12 +1272,139 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 }
 
+// road courses with rough stretches say so on their card (above the download link), all
+// surfaces on one line ("● 0.2 km cobbles  ● 1.5 km gravel"), once the surfaces are loaded;
+// gravel courses expect rough ground anyway. Bits under 50 m are left out (mostly a
+// crossing or a car park). Clicking a surface zooms the map to its first passage, each
+// further click to the next one, and after the last back out to the whole course.
+function addSurfaceHints(card, gpxFile) {
+  surfacesReady.then(surfaces => {
+    const summary = surfaces[courseId(gpxFile)]?.summary_km || {};
+    const cats = ROUGH_SURFACES.filter(cat => summary[cat] >= 0.05);
+    if (!cats.length) return;
+    const hints = document.createElement("p");
+    hints.className = "course-hint";
+    card.querySelector(".course-links").before(hints);
+
+    cats.forEach(cat => {
+      const km = summary[cat];
+      const label = SURFACES[cat].label.toLowerCase();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "course-hint-btn";
+      btn.title = `Show the ${label} on the map`;
+      btn.innerHTML = `<span class="surface-swatch" style="background: ${SURFACES[cat].color}"></span>`
+        + `${km < 0.1 ? "&lt;0.1" : km.toFixed(1)} km ${label}<span class="course-hint-step"></span>`;
+      hints.appendChild(btn);
+
+      const step = btn.querySelector(".course-hint-step");
+      let next = 0;
+      btn.addEventListener("click", () => {
+        // set by showCourse once the map has its course (nothing to zoom to before that);
+        // follows the riding direction when the course is reversed
+        const course = card.course;
+        if (!course) return;
+        const passages = surfacePassages(course.latlngs, course.runs, cat);
+        if (!passages.length) return;
+        if (next < passages.length) {
+          flyToStretch(course.map, passages[next]);
+          step.textContent = passages.length > 1 ? ` · ${next + 1}/${passages.length}` : "";
+          next++;
+        } else {
+          flyToWhole(course.map, course.latlngs);
+          step.textContent = "";
+          next = 0;
+        }
+      });
+    });
+  });
+}
+
+// the bounds of each passage on one surface, in riding order. Passages less than 200 m
+// apart count as one, so a street with a few smooth bits doesn't take several clicks.
+function surfacePassages(latlngs, runs, cat) {
+  if (!runs || latlngs.length < 2) return [];
+  const cumDist = cumulativeDistances(latlngs);
+  const total = cumDist[cumDist.length - 1];
+  const spans = [];
+  runs.filter(run => run[2] === cat).forEach(([from, to]) => {
+    const last = spans[spans.length - 1];
+    if (last && (from - last[1]) * total < 200) last[1] = to;
+    else spans.push([from, to]);
+  });
+  return spans.map(([from, to]) => stretchBounds(latlngs, cumDist, from, to));
+}
+
+function flyToStretch(map, bounds) {
+  map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 17, duration: 0.8 });
+}
+
+function flyToWhole(map, latlngs) {
+  map.flyToBounds(L.latLngBounds(latlngs), { duration: 0.8 });
+}
+
+/* ---------- Links to a single course ---------- */
+
+// "Don't touch Ratzeburg" -> "dont-touch-ratzeburg" (umlauts lose their dots)
+function courseSlug(name) {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+// puts the course's link in the address bar and on the clipboard
+function copyCourseLink(card, btn) {
+  const url = `${location.origin}${location.pathname}#${card.dataset.slug}`;
+  history.replaceState(null, "", url);
+  const label = btn.querySelector(".course-link-label");
+  const say = text => {
+    label.textContent = text;
+    clearTimeout(btn.resetLabel);
+    btn.resetLabel = setTimeout(() => { label.textContent = "Copy link"; }, 2000);
+  };
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+    .then(() => say("Link copied"))
+    .catch(() => say("Link in the address bar"));
+}
+
+// the card scrolled to the middle of the window, lighting up briefly
+function flashCard(card, smooth) {
+  card.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "center" });
+  card.classList.remove("course-flash");
+  void card.offsetWidth;  // restart the animation
+  card.classList.add("course-flash");
+}
+
+// the bounds of the course between two fractions of its length
+function stretchBounds(latlngs, cumDist, from, to) {
+  const total = cumDist[cumDist.length - 1];
+  const a = from * total, b = to * total;
+  const inside = latlngs.filter((_, i) => cumDist[i] > a && cumDist[i] < b);
+  return L.latLngBounds([pointAt(latlngs, cumDist, a), ...inside, pointAt(latlngs, cumDist, b)]);
+}
+
 function initCourseMap(containerId, gpxFile, card) {
   const map = L.map(containerId, {
     zoomControl: false
   });
   courseMaps.push(registerMap(map));
   addLikeControl(map, courseId(gpxFile));
+  // the map is as tall as its card, which grows as the surface hints and the profile come
+  // in (and with the window). Leaflet has to be told, and the whole course is fitted in
+  // again (showCourse sets map.courseBounds), until someone moves or zooms the map, the
+  // hints and the profile included: from then on their view is left alone.
+  let ownMove = false, moved = false;
+  map.on("movestart", () => { if (!ownMove) moved = true; });
+  map.fitCourse = () => {
+    ownMove = true;
+    map.invalidateSize();
+    if (map.courseBounds && !moved) map.fitBounds(map.courseBounds, { animate: false });
+    ownMove = false;
+  };
+  if (window.ResizeObserver) {
+    const resized = new ResizeObserver(() => map.fitCourse());
+    resized.observe(map.getContainer());
+    map.on("unload", () => resized.disconnect());
+  }
 
   // the GPX text is fetched here (not by the plugin) so it can be reversed for the download
   fetch(`${baseUrl}/${gpxFile}`)
@@ -1214,7 +1447,8 @@ function showCourse(map, gpxText, gpxFile, card) {
   }).on("loaded", e => {
     // the map may have been removed by a re-render while the GPX was loading
     if (!courseMaps.includes(map)) return;
-    map.fitBounds(e.target.getBounds());
+    map.courseBounds = e.target.getBounds();
+    map.fitCourse();
     const latlngs = collectLatLngs(e.target, []);
     surfacesReady.then(surfaces => {
       if (!courseMaps.includes(map)) return;
@@ -1225,6 +1459,9 @@ function showCourse(map, gpxText, gpxFile, card) {
         map.removeLayer(e.target);
         surfaceRoute(latlngs, runs).addTo(map);
       }
+      // for the surface hints on the card (addSurfaceHints); addDirection swaps in the
+      // reversed course
+      card.course = { map, latlngs, runs };
       addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card);
     });
   }).addTo(map);
@@ -1449,9 +1686,111 @@ function surfaceLegend(runs) {
     }).join("");
 }
 
+const SAMPLE_M = 25;
+
+// elevation every 25 m along the course, smoothed over ±100 m: GPS and map elevations
+// jitter, which would make for steep little ramps that aren't there
+function smoothElevations(eles, cumDist) {
+  const total = cumDist[cumDist.length - 1];
+  const raw = [];
+  for (let d = 0, j = 0; d <= total; d += SAMPLE_M) {
+    while (j < cumDist.length - 2 && cumDist[j + 1] < d) j++;
+    const t = Math.min(1, Math.max(0, (d - cumDist[j]) / ((cumDist[j + 1] - cumDist[j]) || 1)));
+    raw.push(eles[j] + t * (eles[j + 1] - eles[j]));
+  }
+  const w = 4, sums = [0];
+  raw.forEach(e => sums.push(sums[sums.length - 1] + e));
+  return raw.map((_, k) => {
+    const a = Math.max(0, k - w), b = Math.min(raw.length - 1, k + w);
+    return (sums[b + 1] - sums[a]) / (b - a + 1);
+  });
+}
+
+// gradient in % at distance d (metres), over the 200 m around it
+function gradientAt(s, d) {
+  const k = Math.round(d / SAMPLE_M);
+  const a = Math.max(0, k - 4), b = Math.min(s.length - 1, k + 4);
+  return b > a ? (s[b] - s[a]) / ((b - a) * SAMPLE_M) * 100 : 0;
+}
+
+// what counts as a climb; tuned on the courses here (the flat north, where 20 m up is
+// already a hill): stricter settings found none on most of them. The longer a climb, the
+// gentler it may be: minGrade up to shortUpTo metres, sliding down to minGradeLong from
+// longFrom metres on.
+const CLIMB = {
+  minLength: 300, minGain: 12, dip: 8, flat: 1.5, shown: 6,
+  minGrade: 2.5, shortUpTo: 500, minGradeLong: 1.5, longFrom: 3000
+};
+
+// the average gradient (%) a climb of this length needs; in between the two lengths it
+// slides along the logarithm of the length (from 500 m to 1 km counts as much as 1.5 to 3 km)
+function minGradeFor(length) {
+  const t = Math.log(length / CLIMB.shortUpTo) / Math.log(CLIMB.longFrom / CLIMB.shortUpTo);
+  return CLIMB.minGrade - Math.min(1, Math.max(0, t)) * (CLIMB.minGrade - CLIMB.minGradeLong);
+}
+
+// the main climbs, as { from, to } (fractions of the course), length and gain (m), and
+// average and steepest (over 100 m) gradient (%). A climb is at least 300 m long and 12 m
+// up, and at least as steep on average as minGradeFor its length (2.5% for short ones,
+// down to 1.5% from 3 km on); it may dip by up to 8 m on the way. Flat run-ups and tops
+// (under the long climbs' 1.5% over 200 m) are trimmed off. Climbs keep(climb) turns down
+// are left out (see NOT_CLIMBS). At most the six hardest (gain × gradient), in course order.
+function findClimbs(s, total, keep) {
+  const spans = [];
+  let low = 0, high = 0;
+  for (let k = 1; k < s.length; k++) {
+    if (s[k] > s[high]) {
+      high = k;
+    } else if (s[high] - s[k] > CLIMB.dip) {
+      if (high > low) spans.push([low, high]);
+      low = high = k;
+    } else if (s[k] < s[low]) {
+      low = high = k;  // only less than a dip gained so far: start again from down here
+    }
+  }
+  if (high > low) spans.push([low, high]);
+
+  const T = 8;  // 200 m in samples
+  const flatRise = CLIMB.flat / 100 * T * SAMPLE_M;
+  return spans.map(([a, b]) => {
+    while (b - a > T && s[a + T] - s[a] < flatRise) a++;
+    while (b - a > T && s[b] - s[b - T] < flatRise) b--;
+    const length = (b - a) * SAMPLE_M, gain = s[b] - s[a];
+    const grade = length ? gain / length * 100 : 0;
+    let max = grade;
+    for (let k = a; k + 4 <= b; k++) max = Math.max(max, (s[k + 4] - s[k]) / (4 * SAMPLE_M) * 100);
+    return { from: a * SAMPLE_M / total, to: Math.min(1, b * SAMPLE_M / total), length, gain, grade, max };
+  })
+    .filter(c => c.length >= CLIMB.minLength && c.gain >= CLIMB.minGain && c.grade >= minGradeFor(c.length))
+    .filter(keep)
+    .sort((x, y) => y.gain * y.grade - x.gain * x.grade)
+    .slice(0, CLIMB.shown)
+    .sort((x, y) => x.from - y.from);
+}
+
+// places where the elevation data shows a climb that isn't one worth naming: a climb whose
+// middle lies within `radius` metres of one of them is left out (in both directions)
+const NOT_CLIMBS = [
+  { name: "Krummesse", lat: 53.7805, lng: 10.6403, radius: 400 }
+];
+
+function isNotClimb(latlng) {
+  return NOT_CLIMBS.some(p => latlng.distanceTo([p.lat, p.lng]) < p.radius);
+}
+
+// "+4%", "−3%", "0%"
+function formatGrade(g) {
+  const r = Math.round(g);
+  return r > 0 ? `+${r}%` : r < 0 ? `−${-r}%` : "0%";
+}
+
 // elevation over distance as an SVG area chart, coloured by road surface when the
-// course has surface data. Hovering (or dragging a finger across it) shows distance,
-// elevation and surface and marks that spot on the map.
+// course has surface data, with the main climbs shaded and listed below it.
+// - hovering (or dragging a finger across it) shows distance, elevation, gradient and
+//   surface and marks that spot on the map
+// - clicking (tapping) a gravel, unpaved or cobbled stretch, or a climb (in the chart or
+//   the list), flies the map there; dragging the mouse across a part zooms to that part
+// - clicking the same thing again, or anywhere plain, goes back to the whole course
 function drawProfile(el, latlngs, runs, detailed, map) {
   const eles = latlngs.map(ll => ll.meta ? ll.meta.ele : null);
   if (latlngs.length < 2 || eles.some(e => e === null || isNaN(e))) {
@@ -1479,6 +1818,19 @@ function drawProfile(el, latlngs, runs, detailed, map) {
   const gradientId = `surface-gradient-${++profileGradientCount}`;
   const paint = runs ? `url(#${gradientId})` : null;
 
+  const smooth = smoothElevations(eles, cumDist);
+  const climbs = findClimbs(smooth, total,
+    c => !isNotClimb(pointAt(latlngs, cumDist, (c.from + c.to) / 2 * total)));
+  const climbBands = climbs.map((c, k) =>
+    `<rect class="profile-climb" data-climb="${k}" x="${(c.from * PROFILE_W).toFixed(1)}" y="0"`
+    + ` width="${((c.to - c.from) * PROFILE_W).toFixed(1)}" height="${PROFILE_H}"/>`).join("");
+  const climbList = climbs.map((c, k) => `
+    <button type="button" class="profile-climb-btn" data-climb="${k}"
+            title="${Math.round(c.gain)} m up, steepest ${Math.round(c.max)}%. Show it on the map">
+      <i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i>
+      ${(c.length / 1000).toFixed(1)} km · ${c.grade.toFixed(1)}%
+    </button>`).join("");
+
   el.hidden = false;
   el.innerHTML = `
     <div class="profile-plot">
@@ -1486,24 +1838,55 @@ function drawProfile(el, latlngs, runs, detailed, map) {
       <span class="profile-label" style="top: ${yPct(lo)}">${Math.round(lo)} m</span>
       <svg viewBox="0 0 ${PROFILE_W} ${PROFILE_H}" preserveAspectRatio="none" aria-hidden="true">
         ${runs ? `<defs>${surfaceGradient(gradientId, runs)}</defs>` : ""}
+        ${climbBands}
         <path class="profile-area" d="M0,${PROFILE_H} L${line} L${PROFILE_W},${PROFILE_H} Z"
           ${paint ? `style="fill: ${paint}"` : ""}/>
         <path class="profile-line" d="M${line}" ${paint ? `style="stroke: ${paint}"` : ""}/>
       </svg>
+      <div class="profile-select" hidden></div>
       <div class="profile-cursor" hidden><span class="profile-tip"></span></div>
     </div>
     <div class="profile-axis"><span>0 km</span><span>${(total / 1000).toFixed(1)} km</span></div>
+    ${climbs.length ? `<div class="profile-climbs"><span class="profile-climbs-label">Climbs</span>${climbList}</div>` : ""}
     ${runs && detailed ? `<div class="profile-legend">${surfaceLegend(runs)}</div>` : ""}
   `;
 
   const plot = el.querySelector(".profile-plot");
   const cursor = el.querySelector(".profile-cursor");
   const tip = el.querySelector(".profile-tip");
+  const selection = el.querySelector(".profile-select");
+  const bands = [...el.querySelectorAll(".profile-climb")];
   let hoverMarker = null;
 
-  function show(e) {
+  const fracAt = e => {
     const rect = plot.getBoundingClientRect();
-    const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    return Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+  };
+
+  // the climb's band stands out while it is under the pointer or its entry is hovered
+  function markClimb(climb) {
+    bands.forEach((band, k) => band.classList.toggle("hot", climbs[k] === climb));
+  }
+
+  // what a click at frac flies to: a rough stretch first, otherwise a climb, as
+  // { key, from, to } (key tells a second click on the same thing)
+  function targetAt(frac) {
+    const run = runs && runs.find(([from, to]) => frac >= from && frac <= to);
+    if (run && ROUGH_SURFACES.includes(run[2])) return { key: run, from: run[0], to: run[1] };
+    const climb = climbs.find(c => frac >= c.from && frac <= c.to);
+    return climb ? { key: climb, from: climb.from, to: climb.to } : null;
+  }
+
+  let zoomed = null;  // what the map was last flown to from here
+  function zoomTo(target) {
+    if (target && target.key === zoomed) target = null;
+    if (target) flyToStretch(map, stretchBounds(latlngs, cumDist, target.from, target.to));
+    else if (zoomed) flyToWhole(map, latlngs);
+    zoomed = target ? target.key : null;
+  }
+
+  function show(e) {
+    const frac = fracAt(e);
     const d = frac * total;
     const i = Math.max(0, cumDist.findIndex(x => x >= d));
 
@@ -1516,9 +1899,13 @@ function drawProfile(el, latlngs, runs, detailed, map) {
     // without a legend, only the coloured exceptions are named
     const named = surface && (detailed || cat !== "road");
     tip.textContent = `${(d / 1000).toFixed(1)} km · ${Math.round(eles[i])} m`
+      + ` · ${formatGrade(gradientAt(smooth, d))}`
       + (named ? ` · ${surface.label}` : "");
     const color = surface ? resolveColor(surface.color) : "blueviolet";
     tip.style.color = color;
+    markClimb(climbs.find(c => frac >= c.from && frac <= c.to));
+    // rough stretches and climbs can be clicked to see them on the map
+    plot.style.cursor = drag ? "" : targetAt(frac) ? "pointer" : "";
 
     const pos = pointAt(latlngs, cumDist, d);
     if (hoverMarker) {
@@ -1537,16 +1924,67 @@ function drawProfile(el, latlngs, runs, detailed, map) {
 
   function hide() {
     cursor.hidden = true;
+    markClimb(null);
     if (hoverMarker) map.removeLayer(hoverMarker);
     hoverMarker = null;
   }
 
-  plot.addEventListener("pointermove", show);
-  plot.addEventListener("pointerdown", show);
+  // dragging with the mouse (or a pen) marks a part to zoom to; a finger keeps scrubbing
+  let drag = null;  // { from, moved }
+  let dragged = false;  // the click that ends a drag isn't a click
+
+  plot.addEventListener("pointerdown", e => {
+    show(e);
+    dragged = false;
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    drag = { from: fracAt(e), moved: false };
+    plot.setPointerCapture(e.pointerId);
+  });
+  plot.addEventListener("pointermove", e => {
+    show(e);
+    if (!drag) return;
+    const to = fracAt(e);
+    if (Math.abs(to - drag.from) * plot.clientWidth > 6) drag.moved = true;
+    if (!drag.moved) return;
+    selection.hidden = false;
+    selection.style.left = (Math.min(drag.from, to) * 100) + "%";
+    selection.style.width = (Math.abs(to - drag.from) * 100) + "%";
+  });
+  plot.addEventListener("pointerup", e => {
+    if (drag && drag.moved) {
+      const to = fracAt(e);
+      // a new key every time: dragging the same part again zooms there again
+      zoomTo({ key: {}, from: Math.min(drag.from, to), to: Math.max(drag.from, to) });
+      dragged = true;
+    }
+    drag = null;
+    selection.hidden = true;
+    if (e.pointerType !== "mouse") hide();
+  });
+  plot.addEventListener("pointercancel", () => {
+    drag = null;
+    selection.hidden = true;
+    hide();
+  });
   plot.addEventListener("pointerleave", hide);
-  plot.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") hide(); });
-  plot.addEventListener("pointercancel", hide);
+
+  plot.addEventListener("click", e => {
+    if (dragged) { dragged = false; return; }
+    zoomTo(targetAt(fracAt(e)));
+  });
+
+  // the list of climbs below
+  el.querySelectorAll(".profile-climb-btn").forEach(btn => {
+    const climb = climbs[+btn.dataset.climb];
+    btn.addEventListener("mouseenter", () => markClimb(climb));
+    btn.addEventListener("mouseleave", () => markClimb(null));
+    btn.addEventListener("click", () => zoomTo({ key: climb, from: climb.from, to: climb.to }));
+  });
 }
+
+// surfaces that get a hint on road course cards (in this order) and can be clicked to
+// in the profile
+const ROUGH_SURFACES = ["cobbles", "gravel", "unpaved"];
 
 function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
   const downloadLink = card.querySelector(".course-meta a");
@@ -1572,6 +2010,7 @@ function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
       reversed = !reversed;
       latlngs = latlngs.slice().reverse();
       runs = reverseRuns(runs);
+      card.course = { map, latlngs, runs };
       map.removeLayer(layer);
       layer = drawDirection(latlngs, runs).addTo(map);
       drawProfile(profile, latlngs, runs, detailed, map);
