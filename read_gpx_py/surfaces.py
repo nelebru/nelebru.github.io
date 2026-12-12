@@ -37,39 +37,22 @@ REQUEST_PAUSE_S = 1.5     # be polite to the public server
 #   unpaved     dirt, ground, grass, sand and other unpaved paths
 #   unknown     points Valhalla could not match to the road network
 
-# Hand corrections where OpenStreetMap (or the matching) is wrong, applied on every run, also
-# to courses already in the output file.
-#
-# Places, for every course that passes them: (lat, lon, radius_m, wrong categories, right
-# category). A stretch of a wrong category that comes within radius_m of the place becomes
-# the right category. Applied before the corrections per course below.
-SPOT_CORRECTIONS = [
-    # the road by Kammerbruch (Rehna), mapped as gravel
-    (53.7785, 10.7700, 300, {"gravel", "unpaved"}, "cobbles"),
-]
+# Hand corrections where OpenStreetMap (or the matching) is wrong: the "surfaces" part of
+# _data/corrections.json (explained there), applied on every run, also to courses already
+# in the output file. The website reads the same file for its climbs.
+CORRECTIONS_FILE = os.path.join(REPO_ROOT, "_data", "corrections.json")
 
-# Per course: course id -> [(km, wrong category, right category)]. The stretch of the wrong
-# category that contains km (in the direction of the GPX file) becomes the right category.
-# A correction that finds no such stretch is reported.
-CORRECTIONS = {
-    "Rund_um_Siebenbaeumen": [(0.04, "unpaved", "road")],
-    "Time_Trial": [(41.1, "unpaved", "road")],
-    "The-shortest-course-on-Salem-asphalt": [(26.8, "unpaved", "road")],
-    "Hilly-curvy-afterwork": [(29.17, "gravel", "road")],
-    "Moelln-Salem-RZ": [(63.3, "gravel", "cobbles")],
-    "Classic_East": [(53.62, "unpaved", "road"), (54.47, "gravel", "road")],
-    "Beautiful_South": [(49.77, "gravel", "road"), (70.16, "gravel", "road")],
-    # (its cobbles by Kammerbruch: SPOT_CORRECTIONS)
-    "70k_South_East": [(12.08, "unpaved", "road"), (32.17, "unpaved", "road"),
-                       (69.56, "gravel", "road"),
-                       # mapped as cobbles, but it is gravel
-                       (35.91, "cobbles", "gravel")],
-    "Grinau-Linau-Lankau": [(57.37, "gravel", "road"), (62.72, "gravel", "road")],
-    "Zarrentin-Moelln": [(118.65, "unpaved", "road")],
-    "Salem_Asphalt": [(9.24, "gravel", "cobbles"), (76.32, "unpaved", "road")],
-    # between Krummesse and Beidendorf
-    "Rund_um_Ratzeburg": [(81.14, "gravel", "road")],
-}
+
+def load_corrections(path=CORRECTIONS_FILE):
+    """(places, per course) from the corrections file; nothing if there is none."""
+    if not os.path.exists(path):
+        return [], {}
+    with open(path, "r", encoding="utf-8") as f:
+        surfaces = json.load(f).get("surfaces", {})
+    return surfaces.get("places", []), surfaces.get("courses", {})
+
+
+SPOT_CORRECTIONS, CORRECTIONS = load_corrections()
 
 PAVED = {"paved_smooth", "paved"}
 GRAVEL = {"compacted", "gravel"}
@@ -270,22 +253,25 @@ def summarize(runs, per_km):
 
 
 def apply_corrections(course_id, result, gpx_path):
-    """CORRECTIONS for this course and SPOT_CORRECTIONS, on its result; True if anything
-    changed. gpx_path is the course's file, for where the stretches are."""
+    """The corrections for this course and the places it passes (SPOT_CORRECTIONS), on its
+    result; True if anything changed. gpx_path is the course's file, for where the
+    stretches are."""
     changed = False
 
-    if os.path.exists(gpx_path):
+    if SPOT_CORRECTIONS and os.path.exists(gpx_path):
         kept, dists = downsample(read_points(gpx_path))
-        for lat, lon, radius_m, wrong, right in SPOT_CORRECTIONS:
+        for place in SPOT_CORRECTIONS:
+            spot = (place["lat"], place["lon"])
             for run in result["runs"]:
-                if run[2] not in wrong:
+                if run[2] not in place["wrong"]:
                     continue
                 inside = [p for p, d in zip(kept, dists) if run[0] * 1000 <= d <= run[1] * 1000]
-                if any(haversine(p, (lat, lon)) <= radius_m for p in inside):
-                    run[2] = right
+                if any(haversine(p, spot) <= place["radius_m"] for p in inside):
+                    run[2] = place["right"]
                     changed = True
 
-    for km, wrong, right in CORRECTIONS.get(course_id, []):
+    for fix in CORRECTIONS.get(course_id, []):
+        km, wrong, right = fix["km"], fix["wrong"], fix["right"]
         run = next((r for r in result["runs"] if r[0] <= km <= r[1] and r[2] == wrong), None)
         if run is None:
             # already corrected, or the course was rematched differently

@@ -58,6 +58,8 @@ function init() {
       float h = 1.00 * noise(p + t * vec2(0.30, 0.10));
       h += 0.60 * noise(r1 * p * 1.9 + 11.0 + t * vec2(-0.20, 0.32) * 1.38);
       h += 0.16 * noise(r2 * p * 3.7 + 23.0 + t * vec2(0.38, -0.25) * 1.92);
+      // the ripple trains cost two more noises per sample: skipped when off (phones, see S.fine)
+      if (uFine <= 0.0) return h;
       // Soft on/off masks for the ripple trains (sigmoid: no kinks for the caustics to amplify).
       float m1 = 1.0 / (1.0 + exp(-12.0 * (noise(p * 0.7 + 5.0 + t * vec2(0.1, -0.05)) - 0.1)));
       float m2 = 1.0 / (1.0 + exp(-12.0 * (noise(p * 0.6 + vec2(-7.0, 3.0) + t * vec2(0.0, 0.08)) - 0.15)));
@@ -208,15 +210,20 @@ function init() {
   // (the pattern scales with the canvas height, and the header is low) and calmer.
   // rainbow: the prism bands around the pointer (1 = as in the original);
   // ripple: height of the rings a click stirs up in the header (0 = none)
-  const S = { speed: 0.5, scale: 1.8, light: 1, shadow: 0.05, focus: 0.12, fine: 0.02, rainbow: 0.7, ripple: 0.04 };
+  // Phones and tablets (touch as the main input) have far less graphics power for this shader:
+  //  - header and heading water draw at most 30 times a second, half the load; the slow waves
+  //    look the same. The slack lets 60, 90 and 120 Hz screens draw every 2nd, 3rd and 4th frame.
+  //  - fewer pixels (MAX_DPR): the soft light lines don't need the sharp ones, the browser scales
+  //    the picture up. About a third of the pixels of the 1.25 used with a mouse.
+  //  - without the thin ripple trains (fine), which are hardly visible that small
+  const PHONE = window.matchMedia('(pointer: coarse)').matches;
+  const MIN_FRAME_MS = PHONE ? 1000 / 30 - 4 : 0;
+  const MAX_DPR = PHONE ? 0.75 : 1.25;
+  const S = { speed: 0.5, scale: 1.8, light: 1, shadow: 0.05, focus: 0.12, fine: PHONE ? 0 : 0.02, rainbow: 0.7, ripple: 0.04 };
   const DROPS = 8;  // as in the shader
   const NO_DROPS = new Float32Array(DROPS * 3).fill(99);
   const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Phones and tablets (touch as the main input): header and heading water draw at most 30 times a
-  // second, half the load; the slow waves look the same. The slack lets 60, 90 and 120 Hz
-  // screens draw every 2nd, 3rd and 4th frame.
-  const MIN_FRAME_MS = window.matchMedia('(pointer: coarse)').matches ? 1000 / 30 - 4 : 0;
   // one clock for header and headings, so both waters move alike
   const clock = now => reducedMotion ? 12.0 : now / 1000 * S.speed;
 
@@ -257,7 +264,7 @@ function init() {
 
     return function draw(o) {
       // capped resolution: the shader is heavy, and the soft pattern doesn't need sharp pixels
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
       const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

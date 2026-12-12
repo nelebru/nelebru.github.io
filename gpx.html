@@ -3,6 +3,12 @@ layout: gpx
 title: GPX
 permalink: /gpx/
 description: "Download my favourite GPX course data for running and cycling routes."
+# link preview picture (Open Graph / Twitter, via jekyll-seo-tag); drawn by create_map/og_image.py
+image:
+  path: /assets/og/gpx-courses.png
+  width: 1200
+  height: 630
+  alt: "Cycling courses around Lübeck and Schleswig drawn on top of each other"
 ---
 
 <div class="gpx-container">
@@ -197,21 +203,35 @@ osmToggleBtns.forEach(btn => btn.addEventListener("click", function () {
 // presses the toggle above (which keeps every map and button in step); nothing is
 // remembered, so the next visit asks again and no tiles load without a click.
 function askForOsm() {
-    if (osmEnabled || document.querySelector(".osm-ask")) return;
+    if (osmEnabled) return;
+    const close = askFirst({
+        icon: "fa-map",
+        title: "Show OpenStreetMap under the map?",
+        note: `The map tiles come from the OpenStreetMap Foundation (UK), which then gets your
+               IP address. <a href="${baseUrl}/privacy/">Privacy policy</a>`,
+        yes: "Show map",
+        onYes: () => { if (!osmEnabled) osmToggleBtns[0]?.click(); }
+    });
+    // the toggle on the page answers it as well
+    osmToggleBtns.forEach(btn => btn.addEventListener("click", close, { once: true }));
+}
+
+// A small box at the bottom of the window that asks before something is loaded from another
+// server (OpenStreetMap, the wind): title, a privacy note (HTML), and two buttons. onYes
+// runs on the first one; the second one, Escape, or a new question close it. Returns close.
+function askFirst({ icon, title, note, yes, onYes }) {
+    document.querySelector(".osm-ask")?.closeBox();
     const box = document.createElement("div");
     box.className = "osm-ask";
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-labelledby", "osmAskTitle");
     box.innerHTML = `
         <p class="osm-ask-title" id="osmAskTitle">
-            <i class="fa-solid fa-map" aria-hidden="true"></i> Show OpenStreetMap under the map?
+            <i class="fa-solid ${icon}" aria-hidden="true"></i> ${title}
         </p>
-        <p class="osm-ask-note">
-            The map tiles come from the OpenStreetMap Foundation (UK), which then gets your
-            IP address. <a href="${baseUrl}/privacy/">Privacy policy</a>
-        </p>
+        <p class="osm-ask-note">${note}</p>
         <div class="osm-ask-buttons">
-            <button type="button" class="osm-ask-yes">Show map</button>
+            <button type="button" class="osm-ask-yes">${yes}</button>
             <button type="button" class="osm-ask-no">No, thanks</button>
         </div>`;
     document.body.appendChild(box);
@@ -220,15 +240,16 @@ function askForOsm() {
         box.remove();
         document.removeEventListener("keydown", onKey);
     };
+    box.closeBox = close;
     const onKey = e => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     box.querySelector(".osm-ask-yes").addEventListener("click", () => {
-        if (!osmEnabled) osmToggleBtns[0]?.click();
         close();
+        onYes();
     });
     box.querySelector(".osm-ask-no").addEventListener("click", close);
-    // the toggle on the page answers it as well
-    osmToggleBtns.forEach(btn => btn.addEventListener("click", close, { once: true }));
+    box.querySelector(".osm-ask-yes").focus({ preventScroll: true });
+    return close;
 }
 
 /* ---------- Likes (hearts on the course maps) ---------- */
@@ -1224,6 +1245,8 @@ document.addEventListener("DOMContentLoaded", () => {
     card.className = "course-card";
     // gpx.html#<slug> opens the page at this course (openFromHash)
     card.dataset.slug = courseSlug(c.name);
+    // its id in the data files (surfaces, detours)
+    card.dataset.course = courseId(c.file);
 
     const isGravel = normalize(c.surface || "") === "gravel";
     // read by the map code: gravel courses show all surfaces, road courses only the exceptions
@@ -1239,7 +1262,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <p>${c.distance} km · ${c.elevation_gain} hm</p>
             <p>${c.location}</p>
             <p class="course-links">
-              <a href="${baseUrl}/${c.file}">Download GPX</a>
+              <a href="${baseUrl}/${c.file}" class="course-gpx-link"><i class="fa-solid fa-download" aria-hidden="true"></i>
+                <span class="course-gpx-label">Download GPX</span></a>
               <button type="button" class="course-link-btn" title="Copy a link to this course">
                 <i class="fa-solid fa-link" aria-hidden="true"></i>
                 <span class="course-link-label">Copy link</span>
@@ -1251,6 +1275,9 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="sr-only">${surfaceLabel}</span>
           </span>
         </div>
+        <!-- filled once the map has its course: stops along it (addStops), today's wind (addWind) -->
+        <div class="course-stops" hidden></div>
+        <p class="course-wind" hidden></p>
         <div class="course-profile" hidden></div>
       </div>
       <div class="course-map" id="map-${i}"></div>
@@ -1391,13 +1418,22 @@ function initCourseMap(containerId, gpxFile, card) {
   // the map is as tall as its card, which grows as the surface hints and the profile come
   // in (and with the window). Leaflet has to be told, and the whole course is fitted in
   // again (showCourse sets map.courseBounds), until someone moves or zooms the map, the
-  // hints and the profile included: from then on their view is left alone.
+  // hints and the profile included, or uses anything on the card (e.g. the wind, whose line
+  // makes the card taller): from then on a taller map just reaches further down, with
+  // nothing on it moving.
   let ownMove = false, moved = false;
   map.on("movestart", () => { if (!ownMove) moved = true; });
+  // capture: Leaflet's controls stop their clicks from reaching the card
+  ["pointerdown", "keydown"].forEach(type =>
+    card.addEventListener(type, () => { moved = true; }, { capture: true }));
   map.fitCourse = () => {
     ownMove = true;
-    map.invalidateSize();
-    if (map.courseBounds && !moved) map.fitBounds(map.courseBounds, { animate: false });
+    if (map.courseBounds && !moved) {
+      map.invalidateSize();
+      map.fitBounds(map.courseBounds, { animate: false });
+    } else {
+      map.invalidateSize({ pan: false });  // keep the upper left corner where it is
+    }
     ownMove = false;
   };
   if (window.ResizeObserver) {
@@ -1461,10 +1497,373 @@ function showCourse(map, gpxText, gpxFile, card) {
       }
       // for the surface hints on the card (addSurfaceHints); addDirection swaps in the
       // reversed course
-      card.course = { map, latlngs, runs };
+      card.course = { map, latlngs, runs, reversed: false };
       addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card);
+      addStops(card);
+      addOsmButton(map);
+      addWind(card);
     });
   }).addTo(map);
+}
+
+/* ---------- Stops along the course (_data/course_stops.yaml) ---------- */
+
+// Jekyll puts the list in here; empty until stops are added to the file
+const STOPS = {{ site.data.course_stops.stops | jsonify }} || [];
+const STOP_TYPES = {
+  cafe:      { icon: "fa-mug-hot", label: "Café" },
+  bakery:    { icon: "fa-bread-slice", label: "Bakery" },
+  ice_cream: { icon: "fa-ice-cream", label: "Ice cream" },
+  water:     { icon: "fa-faucet-drip", label: "Water" },
+  fuel:      { icon: "fa-gas-pump", label: "Petrol station" },
+  shop:      { icon: "fa-basket-shopping", label: "Shop" },
+  toilet:    { icon: "fa-restroom", label: "Toilet" }
+};
+const stopType = stop => STOP_TYPES[stop.type] || STOP_TYPES.cafe;
+
+// the stops the course passes within radius_m (STOP_RADIUS_M unless the stop says otherwise),
+// with the km where it comes closest, in riding order
+const STOP_RADIUS_M = 300;  // a short detour; several cafés lie 200-240 m off a course
+
+function stopsAlong(latlngs) {
+  if (!STOPS.length || latlngs.length < 2) return [];
+  const cumDist = cumulativeDistances(latlngs);
+  return STOPS.map(stop => {
+    const at = L.latLng(stop.lat, stop.lon);
+    let best = Infinity, km = 0;
+    latlngs.forEach((ll, i) => {
+      const d = ll.distanceTo(at);
+      if (d < best) { best = d; km = cumDist[i] / 1000; }
+    });
+    return best <= (stop.radius_m || STOP_RADIUS_M) ? { stop, km } : null;
+  }).filter(Boolean).sort((a, b) => a.km - b.km);
+}
+
+// Out-and-back detours to stops off the course, routed in advance by read_gpx_py/detours.py:
+// course id -> [{ stop, at (fraction of the course where it leaves, in the GPX's direction),
+// one_way_km, points (from the course to the stop) }]. Missing file: no detours.
+const detoursReady = fetch("{{ site.baseurl }}/assets/data/gpx_detours.json")
+  .then(res => res.ok ? res.json() : {})
+  .catch(() => ({}));
+
+// the stops on and off the course in riding order: { stop, km, detour }, km where the course
+// passes (on it) or where the detour leaves it
+function stopsAndDetours(card, detours) {
+  const { latlngs, reversed } = card.course;
+  const totalKm = cumulativeDistances(latlngs).at(-1) / 1000;
+  const off = detours.map(detour => ({
+    stop: STOPS.find(s => s.name === detour.stop),
+    km: (reversed ? 1 - detour.at : detour.at) * totalKm,
+    detour
+  })).filter(d => d.stop);
+  return [...stopsAlong(latlngs), ...off].sort((a, b) => a.km - b.km);
+}
+
+// A marker per stop on the map (detours as dashed lines to them), and a line on the card:
+// "☕ Eiscafé Bruhn · km 28", for a detour "☕ Antik-Café Labenz · km 21 · +1.1 km" with a
+// download of the GPX that rides it. A stop in the line flies the map there. The km (and the
+// downloads) follow the riding direction (reverse button).
+function addStops(card) {
+  detoursReady.then(all => {
+    const { map } = card.course;
+    if (!courseMaps.includes(map)) return;
+    const detours = all[card.dataset.course] || [];
+    const found = stopsAndDetours(card, detours);
+    if (!found.length) return;
+
+    found.forEach(({ stop, detour }) => {
+      if (detour) {
+        L.polyline(detour.points, {
+          className: "course-detour",
+          color: resolveColor("var(--detour)") || "blueviolet",
+          weight: 3,
+          opacity: 0.9,
+          dashArray: "2 6",
+          lineCap: "round",
+          interactive: false
+        }).addTo(map);
+      }
+      const type = stopType(stop);
+      const tip = document.createElement("span");
+      tip.textContent = stop.name + (stop.note ? ` (${stop.note})` : "")
+        + (detour ? `, ${formatKm(detour.one_way_km)} off the course` : "");
+      const marker = L.marker([stop.lat, stop.lon], {
+        keyboard: false,
+        alt: `${type.label}: ${stop.name}`,
+        icon: L.divIcon({
+          className: `course-stop stop-${stop.type}${detour ? " off-course" : ""}`,
+          html: `<i class="fa-solid ${type.icon}" aria-hidden="true"></i>`,
+          iconSize: [26, 26]
+        })
+      }).bindTooltip(tip, { direction: "top", offset: [0, -12] }).addTo(map);
+      // touch screens have no hover: a tap shows the name
+      marker.on("click", () => marker.toggleTooltip());
+    });
+
+    // a drop-down: "☕ 3 stops · 1 on the course" opens the list (open stays open on reverse)
+    const line = card.querySelector(".course-stops");
+    const menu = document.createElement("details");
+    menu.className = "course-stops-menu";
+    const summary = document.createElement("summary");
+    const list = document.createElement("div");
+    list.className = "course-stops-list";
+    menu.append(summary, list);
+    line.appendChild(menu);
+    const onCourse = found.filter(f => !f.detour).length;
+    const icon = found.every(f => f.stop.type === "ice_cream") ? "fa-ice-cream" : "fa-mug-hot";
+    summary.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i> `;
+    // "2 cafés · 1 ice cream", then whether they're on the course or a short detour away
+    const ice = found.filter(f => f.stop.type === "ice_cream").length;
+    const cafes = found.filter(f => f.stop.type === "cafe" || f.stop.type === "bakery").length;
+    const others = found.length - ice - cafes;
+    const kinds = [
+      cafes && `${cafes} ${cafes === 1 ? "café" : "cafés"}`,
+      ice && `${ice} ice cream`,
+      others && `${others} ${others === 1 ? "stop" : "stops"}`
+    ].filter(Boolean).join(" · ");
+    summary.append(kinds
+      + (onCourse === found.length ? "" : !onCourse ? " (short detours)" : ` (${onCourse} on the course)`));
+
+    const render = () => {
+      list.innerHTML = "";
+      stopsAndDetours(card, detours).forEach(({ stop, km, detour }) => {
+        const item = document.createElement("span");
+        item.className = "course-stop-item";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "course-stop-btn";
+        btn.title = `${stopType(stop).label}${stop.note ? `, ${stop.note}` : ""}`
+          + (detour ? `: ${formatKm(detour.one_way_km)} there and back from km ${Math.round(km)}` : "")
+          + ". Show it on the map";
+        btn.innerHTML = `<i class="fa-solid ${stopType(stop).icon}" aria-hidden="true"></i> `;
+        btn.append(`${stop.name} · km ${Math.round(km)}`
+          + (detour ? ` · +${formatKm(2 * detour.one_way_km)}` : ""));
+        btn.addEventListener("click", () => detour
+          ? flyToStretch(map, L.latLngBounds(detour.points))
+          : map.flyTo([stop.lat, stop.lon], 16, { duration: 0.8 }));
+        item.appendChild(btn);
+        if (detour) {
+          const dl = document.createElement("button");
+          dl.type = "button";
+          dl.className = "course-detour-gpx";
+          dl.title = `Download the GPX with the detour to ${stop.name}`;
+          dl.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i>'
+            + `<span class="sr-only">Download the GPX with the detour to ${stop.name}</span>`;
+          dl.addEventListener("click", () => downloadWithDetour(card, detour, stop));
+          item.appendChild(dl);
+        }
+        list.appendChild(item);
+      });
+      line.hidden = false;
+    };
+    render();
+    card.addEventListener("course:reversed", render);
+  });
+}
+
+// "0.6 km", "1.1 km"
+function formatKm(km) {
+  return `${km.toFixed(1)} km`;
+}
+
+// The course (in the riding direction shown) as a GPX with the detour ridden out and back
+// where it leaves the course. The detour's points have no elevation.
+function downloadWithDetour(card, detour, stop) {
+  const { latlngs, reversed } = card.course;
+  const cumDist = cumulativeDistances(latlngs);
+  const total = cumDist[cumDist.length - 1];
+  // where it leaves: near its fraction of the course (a course can pass the same spot twice),
+  // then the point closest to the detour's start
+  const frac = reversed ? 1 - detour.at : detour.at;
+  let i = cumDist.findIndex(d => d >= frac * total);
+  if (i < 0) i = latlngs.length - 1;
+  const start = L.latLng(detour.points[0]);
+  let best = i, bestD = Infinity;
+  for (let j = Math.max(0, i - 80); j < Math.min(latlngs.length, i + 80); j++) {
+    const d = latlngs[j].distanceTo(start);
+    if (d < bestD) { bestD = d; best = j; }
+  }
+
+  const trkpt = (ll, ele) => `<trkpt lat="${(+ll[0]).toFixed(6)}" lon="${(+ll[1]).toFixed(6)}">`
+    + (ele != null && !isNaN(ele) ? `<ele>${(+ele).toFixed(1)}</ele>` : "") + "</trkpt>";
+  const course = ll => trkpt([ll.lat, ll.lng], ll.meta && ll.meta.ele);
+  const out = detour.points.slice(1);
+  const pts = [
+    ...latlngs.slice(0, best + 1).map(course),
+    ...out.map(p => trkpt(p)),
+    ...out.slice(0, -1).reverse().map(p => trkpt(p)),
+    ...latlngs.slice(best).map(course)
+  ];
+  const name = card.querySelector("h3").textContent + ` via ${stop.name}`;
+  const escapeXml = s => s.replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+  const gpx = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<gpx version="1.1" creator="nelebru.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n'
+    + `<trk><name>${escapeXml(name)}</name><trkseg>\n${pts.join("\n")}\n</trkseg></trk>\n</gpx>\n`;
+
+  const url = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${card.dataset.course}${reversed ? "_reversed" : ""}_via_${courseSlug(stop.name)}.gpx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ---------- Today's wind (Open-Meteo, only after asking) ---------- */
+
+// Nothing is requested until the visitor agrees, once per page view (askFirst). The weather
+// is asked for at the course's middle, rounded to about a kilometre, and kept for the page.
+let windAllowed = false;
+const windCache = new Map();
+
+function fetchWind(center) {
+  const lat = center.lat.toFixed(2), lon = center.lng.toFixed(2);
+  const key = `${lat},${lon}`;
+  if (!windCache.has(key)) {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+      + "&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh&timezone=auto";
+    windCache.set(key, fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error(`Status ${res.status}`);
+        return res.json();
+      })
+      .then(data => ({
+        speed: data.current.wind_speed_10m,
+        from: data.current.wind_direction_10m,  // where it blows from, degrees from north
+        gusts: data.current.wind_gusts_10m
+      }))
+      .catch(err => {
+        windCache.delete(key);  // try again on the next click
+        throw err;
+      }));
+  }
+  return windCache.get(key);
+}
+
+// average tailwind (km/h; negative: headwind) on the first and the second half of the course
+function windHalves(latlngs, wind) {
+  const to = (wind.from + 180) * Math.PI / 180;  // where it blows to
+  const cumDist = cumulativeDistances(latlngs);
+  const total = cumDist[cumDist.length - 1];
+  let out = 0, home = 0;
+  for (let i = 1; i < latlngs.length; i++) {
+    const a = latlngs[i - 1], b = latlngs[i];
+    const len = cumDist[i] - cumDist[i - 1];
+    if (!len) continue;
+    const heading = Math.atan2((b.lng - a.lng) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat);
+    const tail = wind.speed * Math.cos(heading - to) * len;
+    if ((cumDist[i - 1] + cumDist[i]) / 2 < total / 2) out += tail;
+    else home += tail;
+  }
+  return { out: out / (total / 2), home: home / (total / 2) };
+}
+
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+const windKind = v => v > 2 ? "tailwind" : v < -2 ? "headwind" : "crosswind";
+
+// a wind button in the map's upper left corner; once loaded it shows which way the wind blows
+// and how strong, and the card says what that means for the ride (and suggests riding the
+// course the other way round when that brings the tailwind on the way home)
+// A map button in the upper left corner of each course map, above the wind: shows
+// OpenStreetMap after the privacy question (askForOsm), hides it again without asking. It
+// goes through the page's toggle, so every map and button stays in step.
+function addOsmButton(map) {
+  const control = L.control({ position: "topleft" });
+  control.onAdd = () => {
+    const btn = L.DomUtil.create("button", "wind-btn osm-map-btn");
+    btn.type = "button";
+    btn.innerHTML = '<i class="fa-solid fa-map" aria-hidden="true"></i><span class="sr-only">OpenStreetMap</span>';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener("click", () => {
+      if (osmEnabled) osmToggleBtns[0]?.click();
+      else askForOsm();
+    });
+    const sync = () => {
+      btn.classList.toggle("on", osmEnabled);
+      btn.setAttribute("aria-pressed", String(osmEnabled));
+      btn.title = osmEnabled ? "Hide OpenStreetMap" : "Show OpenStreetMap";
+    };
+    // (the page's handler runs first, so osmEnabled is already switched)
+    osmToggleBtns.forEach(b => b.addEventListener("click", sync));
+    sync();
+    return btn;
+  };
+  control.addTo(map);
+}
+
+function addWind(card) {
+  const { map } = card.course;
+  const control = L.control({ position: "topleft" });
+  let btn;
+  control.onAdd = () => {
+    btn = L.DomUtil.create("button", "wind-btn");
+    btn.type = "button";
+    btn.title = "Today's wind on this course";
+    btn.innerHTML = '<i class="fa-solid fa-wind" aria-hidden="true"></i><span class="sr-only">Today\'s wind</span>';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener("click", () => {
+      if (windAllowed) return load();
+      askFirst({
+        icon: "fa-wind",
+        title: "Load today's wind for this course?",
+        note: `The forecast comes from Open-Meteo (Switzerland), which then gets your IP address
+               and the course's area. <a href="${baseUrl}/privacy/">Privacy policy</a>`,
+        yes: "Load wind",
+        onYes: () => { windAllowed = true; load(); }
+      });
+    });
+    return btn;
+  };
+  control.addTo(map);
+
+  const line = card.querySelector(".course-wind");
+  let wind = null;
+
+  function load() {
+    btn.classList.add("loading");
+    fetchWind(L.latLngBounds(card.course.latlngs).getCenter())
+      .then(w => { wind = w; render(); })
+      .catch(err => {
+        console.error("Error loading the wind:", err);
+        line.textContent = "The wind could not be loaded, try again later.";
+        line.hidden = false;
+      })
+      .finally(() => btn.classList.remove("loading"));
+  }
+
+  function render() {
+    if (!wind) return;
+    const to = (wind.from + 180) % 360;
+    btn.classList.add("on");
+    btn.title = `Wind now: ${Math.round(wind.speed)} km/h from the ${COMPASS[Math.round(wind.from / 45) % 8]}`;
+    btn.innerHTML = `<i class="fa-solid fa-arrow-up" style="transform: rotate(${to}deg)" aria-hidden="true"></i>`
+      + `<span class="wind-speed">${Math.round(wind.speed)}</span>`;
+
+    line.innerHTML = "";
+    const icon = document.createElement("i");
+    icon.className = "fa-solid fa-wind";
+    icon.setAttribute("aria-hidden", "true");
+    line.append(icon, ` Now ${Math.round(wind.speed)} km/h from the ${COMPASS[Math.round(wind.from / 45) % 8]}`
+      + (wind.gusts > wind.speed + 5 ? `, gusts ${Math.round(wind.gusts)}` : "") + ". ");
+    if (wind.speed < 6) {
+      line.append("Hardly any wind.");
+    } else {
+      const { out, home } = windHalves(card.course.latlngs, wind);
+      line.append(`Out: ${windKind(out)}, home: ${windKind(home)}.`);
+      // the other way round, the way home is the way out backwards
+      if (-out > home + 2 && windKind(-out) === "tailwind") {
+        const rev = document.createElement("button");
+        rev.type = "button";
+        rev.className = "course-wind-btn";
+        rev.textContent = "Ride it the other way for a tailwind home";
+        rev.addEventListener("click", () => map.getContainer().querySelector(".reverse-btn")?.click());
+        line.append(" ", rev);
+      }
+    }
+    line.hidden = false;
+  }
+  card.addEventListener("course:reversed", render);
 }
 
 /* ---------- Road surfaces ---------- */
@@ -1769,13 +2168,12 @@ function findClimbs(s, total, keep) {
 }
 
 // places where the elevation data shows a climb that isn't one worth naming: a climb whose
-// middle lies within `radius` metres of one of them is left out (in both directions)
-const NOT_CLIMBS = [
-  { name: "Krummesse", lat: 53.7805, lng: 10.6403, radius: 400 }
-];
+// middle lies within radius_m of one of them is left out (in both directions). Kept in
+// _data/corrections.json, with the surface corrections; Jekyll puts it in here.
+const NOT_CLIMBS = {{ site.data.corrections.climbs.not_climbs | jsonify }} || [];
 
 function isNotClimb(latlng) {
-  return NOT_CLIMBS.some(p => latlng.distanceTo([p.lat, p.lng]) < p.radius);
+  return NOT_CLIMBS.some(p => latlng.distanceTo([p.lat, p.lon]) < p.radius_m);
 }
 
 // "+4%", "−3%", "0%"
@@ -1987,7 +2385,8 @@ function drawProfile(el, latlngs, runs, detailed, map) {
 const ROUGH_SURFACES = ["cobbles", "gravel", "unpaved"];
 
 function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
-  const downloadLink = card.querySelector(".course-meta a");
+  const downloadLink = card.querySelector(".course-gpx-link");
+  const downloadLabel = downloadLink.querySelector(".course-gpx-label");
   const profile = card.querySelector(".course-profile");
   let reversed = false;
   let reversedUrl = null;
@@ -2010,7 +2409,9 @@ function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
       reversed = !reversed;
       latlngs = latlngs.slice().reverse();
       runs = reverseRuns(runs);
-      card.course = { map, latlngs, runs };
+      card.course = { map, latlngs, runs, reversed };
+      // the stops and the wind on the card follow the riding direction
+      card.dispatchEvent(new CustomEvent("course:reversed"));
       map.removeLayer(layer);
       layer = drawDirection(latlngs, runs).addTo(map);
       drawProfile(profile, latlngs, runs, detailed, map);
@@ -2022,11 +2423,11 @@ function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
           new Blob([reverseGpx(gpxText)], { type: "application/gpx+xml" }));
         downloadLink.href = reversedUrl;
         downloadLink.download = `${courseId(gpxFile)}_reversed.gpx`;
-        downloadLink.textContent = "Download GPX (reversed)";
+        downloadLabel.textContent = "Download GPX (reversed)";
       } else {
         downloadLink.href = originalHref;
         downloadLink.removeAttribute("download");
-        downloadLink.textContent = "Download GPX";
+        downloadLabel.textContent = "Download GPX";
       }
     });
     return btn;

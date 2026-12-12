@@ -1,0 +1,58 @@
+{
+ "_about": "Hand corrections for the GPX courses, where OpenStreetMap or the elevation data is wrong. read_gpx_py/surfaces.py applies 'surfaces' to assets/data/gpx_surfaces.json on every run (rerun it after editing); gpx.html reads 'climbs' directly (Jekyll inlines this file as site.data.corrections). Course ids are the GPX file names without .gpx; km count in the direction of the GPX file.",
+
+ "surfaces": {
+  "_about_places": "For every course that passes: a stretch of one of the 'wrong' surfaces that comes within radius_m of the place becomes the 'right' one. Applied before the corrections per course.",
+  "places": [
+   {"name": "the road by Kammerbruch (Rehna), mapped as gravel",
+    "lat": 53.7785, "lon": 10.7700, "radius_m": 300, "wrong": ["gravel", "unpaved"], "right": "cobbles"}
+  ],
+
+  "_about_courses": "Per course: the stretch of the 'wrong' surface that contains km becomes the 'right' one. One that finds no such stretch is reported when the script runs.",
+  "courses": {
+   "Rund_um_Siebenbaeumen": [{"km": 0.04, "wrong": "unpaved", "right": "road"}],
+   "Time_Trial": [{"km": 41.1, "wrong": "unpaved", "right": "road"}],
+   "The-shortest-course-on-Salem-asphalt": [{"km": 26.8, "wrong": "unpaved", "right": "road"}],
+   "Hilly-curvy-afterwork": [{"km": 29.17, "wrong": "gravel", "right": "road"}],
+   "Moelln-Salem-RZ": [{"km": 63.3, "wrong": "gravel", "right": "cobbles"}],
+   "Classic_East": [
+    {"km": 53.62, "wrong": "unpaved", "right": "road"},
+    {"km": 54.47, "wrong": "gravel", "right": "road"}
+   ],
+   "Beautiful_South": [
+    {"km": 49.77, "wrong": "gravel", "right": "road"},
+    {"km": 70.16, "wrong": "gravel", "right": "road"}
+   ],
+   "70k_South_East": [
+    {"km": 12.08, "wrong": "unpaved", "right": "road"},
+    {"km": 32.17, "wrong": "unpaved", "right": "road"},
+    {"km": 69.56, "wrong": "gravel", "right": "road"},
+    {"km": 35.91, "wrong": "cobbles", "right": "gravel", "note": "mapped as cobbles, but it is gravel"}
+   ],
+   "Grinau-Linau-Lankau": [
+    {"km": 57.37, "wrong": "gravel", "right": "road"},
+    {"km": 62.72, "wrong": "gravel", "right": "road"}
+   ],
+   "Zarrentin-Moelln": [{"km": 118.65, "wrong": "unpaved", "right": "road"}],
+   "Salem_Asphalt": [
+    {"km": 9.24, "wrong": "gravel", "right": "cobbles"},
+    {"km": 76.32, "wrong": "unpaved", "right": "road"}
+   ],
+   "Rund_um_Ratzeburg": [
+    {"km": 81.14, "wrong": "gravel", "right": "road", "note": "between Krummesse and Beidendorf"}
+   ]
+  }
+ },
+
+ "detours": {
+  "_about_skip": "read_gpx_py/detours.py routes out-and-back detours to stops near a course; one that routes badly (a busy road, a private track) is left out here: {\"course\": course id, \"stop\": its name in _data/course_stops.yaml}. Rerun the script after editing.",
+  "skip": []
+ },
+
+ "climbs": {
+  "_about_not_climbs": "Places where the elevation data shows a climb that isn't one worth naming: a climb whose middle lies within radius_m of one of them is left out, in both riding directions.",
+  "not_climbs": [
+   {"name": "Krummesse", "lat": 53.7805, "lon": 10.6403, "radius_m": 400}
+  ]
+ }
+}

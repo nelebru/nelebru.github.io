@@ -25,9 +25,8 @@
   <link rel="stylesheet" href={{ "/libs/external/skeleton/skeleton.css" | prepend: site.baseurl }}>
   <link rel="stylesheet" href={{ "/libs/custom/my_css.css" | prepend: site.baseurl }}>
 
-  <!-- JQuery
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-  <script src={{ "/libs/external/jquery-3.1.1.min.js" | prepend: site.baseurl }}></script>
+  <!-- No jQuery, tabs or timeline here (unlike _layouts/default.html): this page has neither
+       tabs nor a timeline, and they held up its first paint on phones (about 90 KB) -->
 
   <!-- Font-Awesome
   ––––––––––––––––––––––––––––––––––––––––––––––––––
@@ -37,39 +36,6 @@
   <!-- Academicons
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
   <link rel="stylesheet" href={{ "/libs/external/academicons-1.8.6/css/academicons.min.css" | prepend: site.baseurl }}>
-
-  <!-- Skeleton tabs
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-  <link rel="stylesheet" href={{ "/libs/external/skeleton_tabs/skeleton-tabs.css" | prepend: site.baseurl }}>
-  <script src={{ "/libs/external/skeleton_tabs/skeleton-tabs.js" | prepend: site.baseurl }}></script>
-
-  <!-- Timeline
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-    <link rel="stylesheet" href={{ "/libs/external/timeline.css" | prepend: site.baseurl }}>
-
-  <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const items = document.querySelectorAll(".timeline li");
-
-    const observer = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target); // animate only once
-          }
-        });
-      },
-      {
-        threshold: 0.2, // when 20% visible
-      }
-    );
-
-    items.forEach(item => {
-      observer.observe(item);
-    });
-  });
-  </script>
 
   <!-- Scripts
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->

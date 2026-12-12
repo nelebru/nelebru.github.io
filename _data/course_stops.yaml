@@ -1,0 +1,68 @@
+# Stops along the GPX courses: cafés, bakeries, ice cream, water, petrol stations, toilets.
+# gpx.html shows each stop on every course that passes within radius_m of it (default 300 m):
+# a marker on the map and a line on the card ("☕ Eiscafé Bruhn · km 28"), in the riding
+# direction, so after "reverse" the km follow along.
+#
+# name:     what the card and the marker say
+# type:     cafe, bakery, ice_cream, water, fuel, shop or toilet (picks the icon)
+# lat, lon: where it is; in OpenStreetMap right-click the spot > "Show address" shows them
+# note:     optional, e.g. opening days ("closed on Mondays", "summer only")
+# radius_m: optional; how close a course has to come (more for a stop off the road a bit)
+#
+# A new stop goes under "stops:" below, indented like the others, e.g.:
+#
+#   - name: "Water tap at the church"
+#     type: water
+#     lat: 53.9000
+#     lon: 10.6000
+#     note: "summer only"
+
+stops:
+  - name: "Eiscafé Bruhn"
+    type: ice_cream
+    lat: 53.69788
+    lon: 10.78238
+  - name: "Eisschrank"
+    type: ice_cream
+    lat: 53.76141
+    lon: 10.82034
+  - name: "Schaalseehofcafé Dargow"
+    type: cafe
+    lat: 53.63954
+    lon: 10.88538
+  - name: "Café Enehus"
+    type: cafe
+    lat: 53.71362
+    lon: 10.72776
+  - name: "Dielencafé Kittlitz"
+    type: cafe
+    lat: 53.66371
+    lon: 10.91203
+  - name: "Waldcafé Mustin"
+    type: cafe
+    lat: 53.69018
+    lon: 10.86990
+  - name: "Antik-Café Labenz"
+    type: cafe
+    lat: 53.70764
+    lon: 10.51892
+  - name: "Karamba Eis"
+    type: ice_cream
+    lat: 54.13843
+    lon: 10.61534
+  - name: "Café Uppen Barg"
+    type: cafe
+    lat: 53.69840
+    lon: 10.58476
+  - name: "Brandschatz Café am See"
+    type: cafe
+    lat: 53.68728
+    lon: 10.64254
+  - name: "Landcafé Kröger"
+    type: cafe
+    lat: 53.80419
+    lon: 10.26937
+  - name: "Lüster Café"
+    type: cafe
+    lat: 53.89236
+    lon: 10.31940
