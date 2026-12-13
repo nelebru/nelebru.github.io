@@ -53,8 +53,8 @@ image:
         <!-- Sort + Location -->
         <div class="filter-row">
 
-          <div>
-            <label>Surface</label>
+          <div class="filter-field">
+            <label for="surfaceFilter">Surface</label>
             <select id="surfaceFilter">
               <option value="">All</option>
               <option value="road">Road</option>
@@ -62,8 +62,8 @@ image:
             </select>
           </div>
 
-          <div>
-            <label>Location</label>
+          <div class="filter-field">
+            <label for="locationFilter">Location</label>
             <select id="locationFilter">
               <option value="">All</option>
               <option value="Hamburg">Hamburg</option>
@@ -74,30 +74,43 @@ image:
           </div>
 
         </div>
-        <div>
-          <label>Sort by</label>
+        <div class="filter-field">
+          <label for="sortBy">Sort by</label>
           <div class="sort-row">
             <select id="sortBy">
               <option value="name">Alphabetical</option>
               <option value="distance">Distance</option>
               <option value="elevation_gain">Elevation Gain</option>
             </select>
-            <button id="sortDir" class="sort-direction" title="Toggle order">▲</button>
+            <button id="sortDir" class="sort-direction" title="Toggle order" aria-label="Toggle sort order">▲</button>
           </div>
         </div>
-        <!-- Distance slider -->
-        <label>Distance (km)</label>
 
-        <div class="dual-range">
-          <div class="range-track"></div>
-          <div class="range-fill" id="rangeFill"></div>
-          <input type="range" id="minDistance" min="0" max="300" step="5" value="0">
-          <input type="range" id="maxDistance" min="0" max="300" step="5" value="300">
+        <!-- Distance slider: "Distance   0 – 300 km" on one line, the slider below -->
+        <div class="filter-field">
+          <div class="range-head">
+            <label for="minDistance">Distance</label>
+            <span class="range-values">
+              <span id="minDistanceLabel">0</span> – <span id="maxDistanceLabel">300</span> km
+            </span>
+          </div>
+          <div class="dual-range">
+            <div class="range-track"></div>
+            <div class="range-fill" id="rangeFill"></div>
+            <input type="range" id="minDistance" min="0" max="300" step="5" value="0" aria-label="Shortest distance (km)">
+            <input type="range" id="maxDistance" min="0" max="300" step="5" value="300" aria-label="Longest distance (km)">
+          </div>
         </div>
 
-        <div class="range-values">
-          <span id="minDistanceLabel">0</span> –
-          <span id="maxDistanceLabel">300</span> km
+        <!-- Only courses that start into today's wind (off by default; asks before loading the wind) -->
+        <div class="filter-field wind-filter">
+          <label class="wind-switch" for="windFilter">
+            <input type="checkbox" id="windFilter" role="switch">
+            <span class="wind-switch-track" aria-hidden="true"></span>
+            <span><i class="fa-solid fa-wind" aria-hidden="true"></i> Headwind first only</span>
+          </label>
+          <!-- only while the wind loads, or when it could not be loaded -->
+          <p id="windFilterNote" class="wind-filter-note" aria-live="polite"></p>
         </div>
 
         <!-- Buttons -->
@@ -139,6 +152,8 @@ image:
 </div>
 <h3 class="gpx-list-heading">All courses</h3>
 {% endif %}
+<!-- "12 courses · Lübeck · Road · 50–120 km · by distance ↑", kept up to date by applyFilters -->
+<p id="filterSummary" class="filter-summary" aria-live="polite"></p>
 <div id="gpxList" class="gpx"></div>
 
 <script>
@@ -277,6 +292,11 @@ function saveLiked() {
 // same derivation as in the Worker: file name without folder and extension
 function courseId(file) {
     return file.split(/[\\/]/).pop().replace(/\.gpx$/i, "");
+}
+
+// the name every downloaded GPX is saved under: "<name>-stolen_from_nele.gpx"
+function gpxDownloadName(name) {
+    return `${name}-stolen_from_nele.gpx`;
 }
 
 function updateLikeButton(btn) {
@@ -1056,6 +1076,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const surfaceSelect = document.getElementById("surfaceFilter");
   const sortSelect = document.getElementById("sortBy");
   const sortDirBtn = document.getElementById("sortDir");
+  const windFilter = document.getElementById("windFilter");
+  const windFilterNote = document.getElementById("windFilterNote");
 
   const list = document.getElementById("gpxList");
 
@@ -1091,6 +1113,7 @@ document.addEventListener("DOMContentLoaded", () => {
       maxSlider.value = 300;
       locationSelect.value = "";
       surfaceSelect.value = "";
+      windFilter.checked = false;
       updateSliderUI();
       applyFilters();
     }
@@ -1173,10 +1196,30 @@ document.addEventListener("DOMContentLoaded", () => {
     locationSelect.value = [...locationSelect.options].find(o => o.defaultSelected)?.value || "";
     sortSelect.value = "distance";
     surfaceSelect.value = "";
+    windFilter.checked = false;
     sortAsc = true;
     sortDirBtn.textContent = "▲";
     updateSliderUI();
     applyFilters();
+  });
+
+  // Headwind first: nothing is loaded before the visitor agrees (as with the wind button on
+  // the maps; one yes covers both). Saying no switches it off again.
+  windFilter.addEventListener("change", () => {
+    if (!windFilter.checked || windAllowed) return applyFilters();
+    windFilter.checked = false;
+    askFirst({
+      icon: "fa-wind",
+      title: "Load today's wind to filter the courses?",
+      note: `The forecast comes from Open-Meteo (Switzerland), which then gets your IP address
+             and the courses' areas. <a href="${baseUrl}/privacy/">Privacy policy</a>`,
+      yes: "Load wind",
+      onYes: () => {
+        windAllowed = true;
+        windFilter.checked = true;
+        applyFilters();
+      }
+    });
   });
 
   /* ---------- Filtering ---------- */
@@ -1212,9 +1255,66 @@ document.addEventListener("DOMContentLoaded", () => {
       return sortAsc ? val : -val;
     });
 
-    renderCourses(filtered);
+    // the wind comes in later; a newer call (another click meanwhile) wins
+    const run = ++filterRun;
+    windFilterNote.textContent = "";
+    if (!windFilter.checked) return showFiltered(filtered, min, max);
+
+    const field = windFilter.closest(".wind-filter");
+    field.classList.add("loading");
+    windFilterNote.textContent = "Loading today's wind …";
+    headwindFirst(filtered)
+      .then(keep => {
+        if (run !== filterRun) return;
+        windFilterNote.textContent = "";
+        showFiltered(keep, min, max);
+      })
+      .catch(err => {
+        if (run !== filterRun) return;
+        console.error("Error loading the wind:", err);
+        windFilter.checked = false;
+        windFilterNote.textContent = "The wind could not be loaded, try again later.";
+        showFiltered(filtered, min, max);
+      })
+      .finally(() => { if (run === filterRun) field.classList.remove("loading"); });
+  }
+
+  let filterRun = 0;
+
+  function showFiltered(courses, min, max) {
+    renderCourses(courses);
+    showFilterSummary(courses.length, min, max);
     // for the overview map (libs/custom/gpx_overview.js)
-    document.dispatchEvent(new CustomEvent("gpx:filtered", { detail: filtered }));
+    document.dispatchEvent(new CustomEvent("gpx:filtered", { detail: courses }));
+  }
+
+  // the line under the heading: how many courses show and which filters chose them; filters
+  // left at "All" (or the full distance range) are left out
+  function showFilterSummary(count, min, max) {
+    const el = document.getElementById("filterSummary");
+    if (!el) return;
+    const chosen = select => select.value ? select.selectedOptions[0].textContent : "";
+    const parts = [
+      chosen(locationSelect),
+      chosen(surfaceSelect),
+      (min > 0 || max < 300) ? `${min}–${max} km` : "",
+      windFilter.checked ? "headwind first" : "",
+      `by ${sortSelect.selectedOptions[0].textContent.toLowerCase()} ${sortAsc ? "↑" : "↓"}`
+    ].filter(Boolean);
+    const filtered = locationSelect.value || surfaceSelect.value || min > 0 || max < 300 || windFilter.checked;
+
+    el.innerHTML = "";
+    const total = document.createElement("span");
+    total.className = "filter-summary-count";
+    total.textContent = count === 0 ? "No courses"
+      : `${filtered ? "" : "All "}${count} ${count === 1 ? "course" : "courses"}`;
+    el.append(total);
+    parts.forEach(text => {
+      const part = document.createElement("span");
+      part.className = "filter-summary-part";
+      part.textContent = text;
+      el.append(part);
+    });
   }
 
   /* ---------- Render ---------- */
@@ -1259,21 +1359,34 @@ document.addEventListener("DOMContentLoaded", () => {
         <h3>${c.name}</h3>
         <div class="course-details">
           <div class="course-meta">
-            <p>${c.distance} km · ${c.elevation_gain} hm</p>
-            <p>${c.location}</p>
+            <p class="course-stats">
+              <span class="course-stat"><i class="fa-solid fa-route" aria-hidden="true"></i>${c.distance} km</span>
+              <span class="course-stat"><i class="fa-solid fa-mountain" aria-hidden="true"></i>${c.elevation_gain} hm</span>
+              <span class="course-stat course-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${c.location}</span>
+              <!-- fills the rest of the line; the faint road/gravel watermark sits in its middle,
+                   halfway between the location and the right edge -->
+              <span class="course-surface-slot">
+                <span class="course-surface ${isGravel ? "gravel" : "road"}">
+                  <i class="fa-solid ${surfaceIcon}" aria-hidden="true"></i>
+                  <span class="sr-only">${surfaceLabel}</span>
+                </span>
+              </span>
+            </p>
             <p class="course-links">
-              <a href="${baseUrl}/${c.file}" class="course-gpx-link"><i class="fa-solid fa-download" aria-hidden="true"></i>
+              <a href="${baseUrl}/${c.file}" download="${gpxDownloadName(courseId(c.file))}" class="course-gpx-link"><i class="fa-solid fa-download" aria-hidden="true"></i>
                 <span class="course-gpx-label">Download GPX</span></a>
-              <button type="button" class="course-link-btn" title="Copy a link to this course">
+              <!-- all three labels share one spot, so the pill keeps its width when the text changes -->
+              <button type="button" class="course-link-btn" title="Copy a link to this course" data-state="idle">
                 <i class="fa-solid fa-link" aria-hidden="true"></i>
-                <span class="course-link-label">Copy link</span>
+                <span class="course-link-label">
+                  <span data-for="idle">Copy link</span>
+                  <span data-for="copied" aria-hidden="true">Link copied</span>
+                  <span data-for="failed" aria-hidden="true">See URL bar</span>
+                </span>
+                <span class="sr-only" aria-live="polite"></span>
               </button>
             </p>
           </div>
-          <span class="course-surface ${isGravel ? "gravel" : "road"}" title="${surfaceLabel}">
-            <i class="fa-solid ${surfaceIcon}" aria-hidden="true"></i>
-            <span class="sr-only">${surfaceLabel}</span>
-          </span>
         </div>
         <!-- filled once the map has its course: stops along it (addStops), today's wind (addWind) -->
         <div class="course-stops" hidden></div>
@@ -1382,15 +1495,23 @@ function courseSlug(name) {
 function copyCourseLink(card, btn) {
   const url = `${location.origin}${location.pathname}#${card.dataset.slug}`;
   history.replaceState(null, "", url);
-  const label = btn.querySelector(".course-link-label");
-  const say = text => {
-    label.textContent = text;
+  // swaps which of the stacked labels shows (CSS), and tells screen readers
+  const live = btn.querySelector("[aria-live]");
+  const icon = btn.querySelector("i");
+  const show = (state, spoken) => {
+    btn.dataset.state = state;
+    icon.className = `fa-solid ${state === "copied" ? "fa-check" : "fa-link"}`;
+    live.textContent = spoken;
     clearTimeout(btn.resetLabel);
-    btn.resetLabel = setTimeout(() => { label.textContent = "Copy link"; }, 2000);
+    btn.resetLabel = setTimeout(() => {
+      btn.dataset.state = "idle";
+      icon.className = "fa-solid fa-link";
+      live.textContent = "";
+    }, 2000);
   };
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-    .then(() => say("Link copied"))
-    .catch(() => say("Link in the address bar"));
+    .then(() => show("copied", "Link copied"))
+    .catch(() => show("failed", "The link is in the address bar"));
 }
 
 // the card scrolled to the middle of the window, lighting up briefly
@@ -1621,8 +1742,14 @@ function addStops(card) {
       ice && `${ice} ice cream`,
       others && `${others} ${others === 1 ? "stop" : "stops"}`
     ].filter(Boolean).join(" · ");
-    summary.append(kinds
-      + (onCourse === found.length ? "" : !onCourse ? " (short detours)" : ` (${onCourse} on the course)`));
+    summary.append(kinds);
+    const extra = onCourse === found.length ? "" : !onCourse ? "short detours" : `${onCourse} on the course`;
+    if (extra) {
+      const note = document.createElement("span");
+      note.className = "course-stops-note";
+      note.textContent = extra;
+      summary.append(" ", note);
+    }
 
     const render = () => {
       list.innerHTML = "";
@@ -1635,9 +1762,16 @@ function addStops(card) {
         btn.title = `${stopType(stop).label}${stop.note ? `, ${stop.note}` : ""}`
           + (detour ? `: ${formatKm(detour.one_way_km)} there and back from km ${Math.round(km)}` : "")
           + ". Show it on the map";
-        btn.innerHTML = `<i class="fa-solid ${stopType(stop).icon}" aria-hidden="true"></i> `;
-        btn.append(`${stop.name} · km ${Math.round(km)}`
-          + (detour ? ` · +${formatKm(2 * detour.one_way_km)}` : ""));
+        // icon, name, then "km 42 · +1.2 km" in small muted type
+        btn.innerHTML = `<i class="fa-solid ${stopType(stop).icon}" aria-hidden="true"></i>`;
+        const name = document.createElement("span");
+        name.className = "course-stop-name";
+        name.textContent = stop.name;
+        const where = document.createElement("span");
+        where.className = "course-stop-km";
+        where.textContent = `km ${Math.round(km)}`
+          + (detour ? ` · +${formatKm(2 * detour.one_way_km)}` : "");
+        btn.append(name, " ", where);
         btn.addEventListener("click", () => detour
           ? flyToStretch(map, L.latLngBounds(detour.points))
           : map.flyTo([stop.lat, stop.lon], 16, { duration: 0.8 }));
@@ -1703,7 +1837,7 @@ function downloadWithDetour(card, detour, stop) {
   const url = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${card.dataset.course}${reversed ? "_reversed" : ""}_via_${courseSlug(stop.name)}.gpx`;
+  a.download = gpxDownloadName(`${card.dataset.course}${reversed ? "_reversed" : ""}_via_${courseSlug(stop.name)}`);
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1759,7 +1893,69 @@ function windHalves(latlngs, wind) {
   return { out: out / (total / 2), home: home / (total / 2) };
 }
 
-const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+// the wind at several places with one request (Open-Meteo takes lists of coordinates); the
+// answers go into windCache under the same keys fetchWind uses, so the cards reuse them
+function fetchWinds(centers) {
+  const keys = [...new Set(centers.map(c => `${c.lat.toFixed(2)},${c.lng.toFixed(2)}`))]
+    .filter(key => !windCache.has(key));
+  if (keys.length) {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${keys.map(k => k.split(",")[0]).join(",")}`
+      + `&longitude=${keys.map(k => k.split(",")[1]).join(",")}`
+      + "&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh&timezone=auto";
+    const all = fetch(url).then(res => {
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      return res.json();
+    }).then(data => [].concat(data).map(d => ({
+      speed: d.current.wind_speed_10m,
+      from: d.current.wind_direction_10m,
+      gusts: d.current.wind_gusts_10m
+    })));
+    keys.forEach((key, i) => windCache.set(key, all.then(winds => winds[i]).catch(err => {
+      windCache.delete(key);  // try again next time
+      throw err;
+    })));
+  }
+  return Promise.all(centers.map(fetchWind));
+}
+
+// the points of a course's GPX (as L.LatLng), fetched once per page view
+const courseLines = new Map();
+function courseLine(gpxFile) {
+  if (!courseLines.has(gpxFile)) {
+    courseLines.set(gpxFile, fetch(`${baseUrl}/${gpxFile}`)
+      .then(res => {
+        if (!res.ok) throw new Error(`Status ${res.status}`);
+        return res.text();
+      })
+      .then(text => {
+        const doc = new DOMParser().parseFromString(text.trimStart(), "text/xml");
+        let pts = [...doc.getElementsByTagNameNS("*", "trkpt")];
+        if (!pts.length) pts = [...doc.getElementsByTagNameNS("*", "rtept")];
+        return pts.map(p => L.latLng(+p.getAttribute("lat"), +p.getAttribute("lon")));
+      })
+      .catch(err => {
+        courseLines.delete(gpxFile);
+        throw err;
+      }));
+  }
+  return courseLines.get(gpxFile);
+}
+
+// the courses that, ridden as drawn, start with a headwind today (what the card's wind line
+// calls headwind on the way out), so the wind helps on the way home. Hardly any wind: none.
+function headwindFirst(courses) {
+  return Promise.all(courses.map(c => courseLine(c.file).catch(err => {
+    console.error(`Error loading ${c.file}:`, err);
+    return [];
+  }))).then(lines => {
+    const usable = courses.map((c, i) => ({ c, latlngs: lines[i] })).filter(x => x.latlngs.length > 1);
+    return fetchWinds(usable.map(x => L.latLngBounds(x.latlngs).getCenter())).then(winds =>
+      usable.filter((x, i) => winds[i].speed >= 6 && windKind(windHalves(x.latlngs, winds[i]).out) === "headwind")
+        .map(x => x.c));
+  });
+}
+
+const COMPASS = ["north","north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 const windKind = v => v > 2 ? "tailwind" : v < -2 ? "headwind" : "crosswind";
 
 // a wind button in the map's upper left corner; once loaded it shows which way the wind blows
@@ -2422,11 +2618,11 @@ function addDirection(map, latlngs, runs, detailed, gpxText, gpxFile, card) {
         reversedUrl = reversedUrl || URL.createObjectURL(
           new Blob([reverseGpx(gpxText)], { type: "application/gpx+xml" }));
         downloadLink.href = reversedUrl;
-        downloadLink.download = `${courseId(gpxFile)}_reversed.gpx`;
+        downloadLink.download = gpxDownloadName(`${courseId(gpxFile)}_reversed`);
         downloadLabel.textContent = "Download GPX (reversed)";
       } else {
         downloadLink.href = originalHref;
-        downloadLink.removeAttribute("download");
+        downloadLink.download = gpxDownloadName(courseId(gpxFile));
         downloadLabel.textContent = "Download GPX";
       }
     });

@@ -9,6 +9,9 @@
   margin-bottom: 6rem; }
 .gpx-list-heading {
   margin-top: 14rem; }
+/* with the filter summary right below it, the summary keeps the room to the cards instead */
+.gpx-list-heading:has(+ .filter-summary) {
+  margin-bottom: 1rem; }
 
 /* both headings slide up and fade in as they come into view (like scroll_fx on the home page),
    the map with its list right after the heading above it, in one piece, and the course cards
@@ -187,6 +190,8 @@ html[data-theme="dark"] .ov-list li.ov-hot {
     margin-bottom: 2.5rem; }
   .gpx-list-heading {
     margin-top: 6rem; }
+  .gpx-list-heading:has(+ .filter-summary) {
+    margin-bottom: 0.6rem; }
 }
 
 @media (max-width: 749px) {

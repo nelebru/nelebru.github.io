@@ -1,24 +1,24 @@
 {
- "updated": "2026-11-13T13:11:54+00:00",
+ "updated": "2026-12-12T23:18:23+00:00",
  "years": {
   "2026": {
    "swim": {
-    "count": 60,
-    "km": 232.0,
-    "hours": 46.4,
+    "count": 61,
+    "km": 234.7,
+    "hours": 47.2,
     "elevation_m": 0
    },
    "bike": {
-    "count": 125,
-    "km": 6940.5,
-    "hours": 243.8,
-    "elevation_m": 52497
+    "count": 136,
+    "km": 7329.1,
+    "hours": 257.9,
+    "elevation_m": 55884
    },
    "run": {
-    "count": 112,
-    "km": 1413.9,
-    "hours": 110.1,
-    "elevation_m": 7550
+    "count": 117,
+    "km": 1469.8,
+    "hours": 114.7,
+    "elevation_m": 7892
    }
   },
   "2025": {
@@ -164,22 +164,22 @@
  },
  "total": {
   "swim": {
-   "count": 363,
-   "km": 953.1,
-   "hours": 635.8,
+   "count": 364,
+   "km": 955.8,
+   "hours": 636.6,
    "elevation_m": 134
   },
   "bike": {
-   "count": 700,
-   "km": 28646.6,
-   "hours": 1128.0,
-   "elevation_m": 174622
+   "count": 711,
+   "km": 29035.2,
+   "hours": 1142.1,
+   "elevation_m": 178009
   },
   "run": {
-   "count": 820,
-   "km": 8669.1,
-   "hours": 708.8,
-   "elevation_m": 38219
+   "count": 825,
+   "km": 8725.0,
+   "hours": 713.4,
+   "elevation_m": 38561
   }
  }
 }

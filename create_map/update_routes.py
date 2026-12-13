@@ -51,6 +51,7 @@ from requests.exceptions import HTTPError
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 sys.path.insert(0, str(REPO_ROOT / "read_gpx_py"))
+import surfaces  # noqa: E402
 from surfaces import smooth, to_runs  # noqa: E402  (same smoothing as the course surfaces)
 from osm_surfaces import SurfaceMatcher, run_key, simplify_indices  # noqa: E402
 
@@ -580,8 +581,12 @@ def map_code_version():
         h.update(inspect.getsource(fn).encode())
     h.update(repr((NO_MAP, WATER, WATER_NAMES, KITE_MIN_KMH, KITE_MIN_RATIO, SPACING_M, GAP_M,
                    CELL_M, LAG_M, MIN_NEW_M, JOIN_M, END_STUB_M)).encode())
-    for f in (HERE / "osm_surfaces.py", REPO_ROOT / "read_gpx_py" / "surfaces.py"):
-        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    h.update((HERE / "osm_surfaces.py").read_bytes().replace(b"\r\n", b"\n"))
+    # from the course surfaces (read_gpx_py/surfaces.py) only what the map uses: editing the
+    # rest of that file (Valhalla, corrections) doesn't redraw the map
+    for fn in (smooth, to_runs):
+        h.update(inspect.getsource(fn).replace("\r\n", "\n").encode())
+    h.update(repr(surfaces.MIN_RUN_M).encode())
     return h.hexdigest()
 
 
