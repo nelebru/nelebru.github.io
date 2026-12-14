@@ -97,11 +97,18 @@ def main(args):
             distance_km = sum(seg.length_2d() for seg in track.segments) / 1000
             el_gain = compute_elevation_gain(track)
             location = reverse_geocode_photon(lat, lon)
+            # Lübeck and Stockelsdorf are one place on the GPX page, split into north and
+            # south (the Vorrader Str. start) by where the course starts
+            area = None
+            if location in ("Lübeck", "Luebeck", "Stockelsdorf"):
+                location = "Luebeck"
+                area = "north" if lat > 53.855 else "south"
 
             course = {
                 "name": os.path.splitext(filename)[0].replace("-", " ").replace("_", " ").title(),
                 "file": os.path.join(gpx_dir, filename),
                 "location": location,
+                **({"area": area} if area else {}),
                 "elevation_gain": el_gain,
                 "distance": round(distance_km, 1)
             }

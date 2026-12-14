@@ -75,12 +75,10 @@ def main():
     draw = ImageDraw.Draw(img)
     font = lambda name, px: ImageFont.truetype(os.path.join(FONTS, name), px * SCALE)
     x = 64 * SCALE
-    draw.text((x, 170 * SCALE), "Cycling courses", font=font("Raleway-SemiBold.ttf", 62), fill=INK)
-    draw.text((x, 248 * SCALE), "around Lübeck and Schleswig", font=font("Raleway-Regular.ttf", 34), fill=INK)
-    draw.text((x, 330 * SCALE), f"{len(courses)} courses with surfaces, climbs",
-              font=font("Raleway-Light.ttf", 26), fill=MUTED)
-    draw.text((x, 364 * SCALE), "and GPX downloads", font=font("Raleway-Light.ttf", 26), fill=MUTED)
-    draw.rectangle((x, 140 * SCALE, x + 70 * SCALE, 146 * SCALE), fill=ROAD)
+    draw.text((x, 225 * SCALE), "Cycling courses", font=font("Raleway-SemiBold.ttf", 62), fill=INK)
+    draw.text((x, 303 * SCALE), "incl. surface, wind planner,", font=font("Raleway-Regular.ttf", 34), fill=INK)
+    draw.text((x, 347 * SCALE), "climbs & gpx files :)", font=font("Raleway-Regular.ttf", 34), fill=INK)
+    draw.rectangle((x, 195 * SCALE, x + 70 * SCALE, 201 * SCALE), fill=ROAD)
 
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     img.resize((W, H), Image.LANCZOS).save(OUTPUT, optimize=True)

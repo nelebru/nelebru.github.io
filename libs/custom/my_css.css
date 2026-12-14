@@ -467,13 +467,37 @@ body.recipes-page .navbar-link[href*="recipes"] {
   margin-bottom: 2em;
 }
 
+/* the search field in the style of the GPX filter tile's fields (.filters select): lavender
+   edge, dark violet text, and a violet edge with a soft ring while typing; round ends like
+   the filter chips below it */
 #recipeSearch {
-  padding: 0.6em 1em;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  box-sizing: border-box;
+  height: auto;
+  padding: 0.6em 1.1em;
+  border: 1px solid #ddd0f5;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #3e2e57;
+  font-weight: 500;
   width: 80%;
   max-width: 400px;
   font-size: 1em;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#recipeSearch::placeholder {
+  color: #8a7fa0;
+  opacity: 1;
+}
+
+#recipeSearch:hover {
+  border-color: #c4aef0;
+}
+
+#recipeSearch:focus {
+  outline: none;
+  border-color: blueviolet;
+  box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.15);
 }
 
 /* filter chips below the search field */
@@ -514,26 +538,32 @@ body.recipes-page .navbar-link[href*="recipes"] {
   color: white;
 }
 
-/* each filter has its own colour (--chip-rgb, lighter in dark mode). Off, the chips are
-   plain grey; hovering shows the colour (border, icon, a light tint) and the active chip
-   is filled with it. Only keyboard focus counts as hover, so a chip doesn't stay
-   coloured after clicking it off. */
-.filter-chip[data-tag="vegan"]      { --chip-rgb: 63, 157, 74; }
-.filter-chip[data-tag="quick"]      { --chip-rgb: 58, 134, 200; }
-.filter-chip[data-tag="plan-ahead"] { --chip-rgb: 138, 99, 210; }
-.filter-chip[data-tag="christmas"]  { --chip-rgb: 212, 63, 79; }
-.filter-chip[data-tag="autumn"]     { --chip-rgb: 210, 112, 42; }
-.filter-chip[data-tag="summer"]     { --chip-rgb: 224, 161, 0; }
+/* each filter has its own two colours, a gradient from --chip-rgb to --chip-rgb2 (lighter
+   in dark mode). Off, a chip has a faint wash of them; hovering makes it stronger and shows
+   the colour on the border and icon, and the active chip is filled with the whole gradient.
+   Only keyboard focus counts as hover, so a chip doesn't stay coloured after clicking it off. */
+.filter-chip[data-tag="vegan"]      { --chip-rgb: 63, 157, 74;  --chip-rgb2: 112, 168, 40; }
+.filter-chip[data-tag="quick"]      { --chip-rgb: 58, 134, 200; --chip-rgb2: 22, 150, 150; }
+.filter-chip[data-tag="plan-ahead"] { --chip-rgb: 138, 99, 210; --chip-rgb2: 214, 104, 178; }
+.filter-chip[data-tag="christmas"]  { --chip-rgb: 212, 63, 79;  --chip-rgb2: 224, 86, 130; }
+.filter-chip[data-tag="autumn"]     { --chip-rgb: 210, 112, 42; --chip-rgb2: 196, 64, 52; }
+.filter-chip[data-tag="summer"]     { --chip-rgb: 240, 180, 0;  --chip-rgb2: 244, 128, 36; }
 
+.filter-chip[data-tag] {
+  background: linear-gradient(135deg, rgba(var(--chip-rgb), 0.06), rgba(var(--chip-rgb2), 0.1)), white;
+  border-color: rgba(var(--chip-rgb), 0.3);
+}
 .filter-chip[data-tag]:hover,
 .filter-chip[data-tag]:focus-visible {
-  background: rgba(var(--chip-rgb), 0.07);
+  background: linear-gradient(135deg, rgba(var(--chip-rgb), 0.13), rgba(var(--chip-rgb2), 0.2)), white;
   border-color: rgb(var(--chip-rgb));
 }
+/* the gradient runs under the border too (transparent), so the edge is in the same colours */
 .filter-chip[data-tag][aria-pressed="true"] {
-  background: rgb(var(--chip-rgb));
-  border-color: rgb(var(--chip-rgb));
+  background: linear-gradient(135deg, rgb(var(--chip-rgb)), rgb(var(--chip-rgb2))) border-box;
+  border-color: transparent;
   color: white;
+  box-shadow: 0 2px 8px rgba(var(--chip-rgb), 0.3);
 }
 /* white would be hard to read on the yellow */
 .filter-chip[data-tag="summer"][aria-pressed="true"] { color: #333; }
@@ -1462,7 +1492,7 @@ a:focus {
   border: 1px solid #e3d8f8;
   border-radius: 16px;
   box-shadow: 0 4px 18px rgba(138, 43, 226, 0.1);
-  padding: 2rem 2rem 1.8rem;
+  padding: 2.8rem 3rem;
   font-size: 1.1em;
   text-align: left;
 }
@@ -1530,6 +1560,69 @@ a:focus {
   box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.15);
 }
 
+/* the open list of a select. Browsers that can style it (Chrome/Edge 135+: appearance:
+   base-select) get a rounded white card like the tile, with a lavender hover and the chosen
+   entry in violet; the others keep their own list, with at least the page's colours */
+.filters option {
+  background-color: #fff;
+  color: #3e2e57;
+}
+
+@supports (appearance: base-select) {
+  .filters select,
+  .filters select::picker(select) {
+    appearance: base-select;
+  }
+
+  .filters select {
+    display: flex;
+    align-items: center;
+    padding: 0 0.8rem 0 1rem;
+  }
+
+  .filters select::picker-icon {
+    color: #8a7fa0;
+    font-size: 0.8em;
+    transition: transform 0.2s ease;
+  }
+
+  .filters select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .filters select::picker(select) {
+    margin-top: 0.4rem;
+    padding: 0.4rem;
+    border: 1px solid #e3d8f8;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(138, 43, 226, 0.15);
+  }
+
+  .filters option {
+    padding: 0.6rem 0.9rem;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* no tick in front of the chosen entry: its colour says it */
+  .filters option::checkmark {
+    display: none;
+  }
+
+  .filters option:hover,
+  .filters option:focus-visible {
+    outline: none;
+    background-color: #f3edff;
+  }
+
+  .filters option:checked {
+    color: blueviolet;
+    font-weight: 600;
+  }
+}
+
 /* ---------- Surface + location row ---------- */
 
 .filter-row {
@@ -1551,7 +1644,8 @@ a:focus {
 
 .sort-row {
   display: flex;
-  align-items: center;
+  /* the toggle takes the select's real height (some browsers ignore height on a select) */
+  align-items: stretch;
   gap: 0.6rem;
 }
 
@@ -1563,6 +1657,11 @@ a:focus {
 .filters .sort-direction {
   flex: 0 0 3.6rem;
   width: 3.6rem;
+  height: auto;
+  min-height: 3.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   font-size: 1.2rem;
   line-height: 1;
@@ -2051,6 +2150,17 @@ html[data-theme="dark"] .osm-toggle .osm-toggle-btn[aria-pressed="true"] {
   z-index: 0 !important;
 }
 
+/* a bit more room between the buttons above and the world map's heading */
+#visitedMapContainer > h3 {
+  margin-top: 6rem;
+}
+
+@media (max-width: 549px) {
+  #visitedMapContainer > h3 {
+    margin-top: 3.5rem;
+  }
+}
+
 /* pale rainbow arc behind the routes */
 .course-map.leaflet-container,
 #visitedMap.leaflet-container {
@@ -2136,6 +2246,10 @@ html[data-theme="dark"] .osm-toggle .osm-toggle-btn[aria-pressed="true"] {
 #visitedMap.colour-by-sport .sport-water { stroke: var(--sport-water); }
 #visitedMap.colour-by-sport .sport-other { stroke: var(--sport-other); }
 
+/* world map: the routes' width follows the zoom (--route-width, set in gpx.html), from 1.2px
+   zoomed far out to 3.4px at street level; the trips' highlight lines keep their own */
+#visitedMap path[class*=" sport-"] { stroke-width: var(--route-width, 3px); }
+
 /* world map: surface legend (top right) and swim/bike/run stats (bottom left) */
 .leaflet-container .world-control {
   padding: 0.6rem 0.9rem;
@@ -2159,14 +2273,52 @@ html[data-theme="dark"] .osm-toggle .osm-toggle-btn[aria-pressed="true"] {
   margin-top: 0.5rem;
 }
 
+/* their headings as pills like the map's buttons: closed, the soft lavender of a pressed
+   button with violet text; open (the lines follow it), filled with a violet-to-pink gradient
+   like an active filter chip. A small arrow turns when it opens */
 .world-legend-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   cursor: pointer;
-  padding: 0 0.3rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
   font-weight: 600;
   font-size: 1.1rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: var(--trip-highlight);
+  list-style: none;
+  background: var(--world-btn-bg-on);
+  box-shadow: inset 0 0 0 1px var(--world-btn-edge);
+  color: blueviolet;
+  transition: box-shadow 0.15s ease;
+}
+
+.world-legend-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.world-legend-section > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 0.3rem solid transparent;
+  border-bottom: 0.3rem solid transparent;
+  border-left: 0.42rem solid currentColor;
+  transition: transform 0.2s ease;
+}
+
+.world-legend-section[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.world-legend-section > summary:hover {
+  box-shadow: inset 0 0 0 1px #c4aef0;
+}
+
+.world-legend-section[open] > summary {
+  background: linear-gradient(135deg, rgba(138, 43, 226, 0.92), rgba(214, 104, 178, 0.92));
+  box-shadow: 0 2px 8px rgba(138, 43, 226, 0.25);
   color: #ffffff;
 }
 
@@ -2213,6 +2365,115 @@ html[data-theme="dark"] .osm-toggle .osm-toggle-btn[aria-pressed="true"] {
 /* touch screens: "move the map" (gpx.html, addMapHint), under the zoom buttons */
 .leaflet-container .pan-lock-btn.on {
   box-shadow: 0 0 0 2px blueviolet, 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* the world map's buttons and boxes in the filter tile's colours: its lavender-pink-peach
+   gradient, slightly see-through so the map shows a little, a thin lilac edge and a
+   violet-tinted shadow. Switched on (OpenStreetMap, move the map), a stronger violet version.
+   The world menus box itself stays clear: only its button and panel get the gradient */
+#visitedMap {
+  --world-btn-bg: linear-gradient(160deg, rgba(243, 237, 255, 0.88) 0%,
+    rgba(251, 243, 251, 0.88) 60%, rgba(255, 246, 240, 0.88) 100%);
+  --world-btn-bg-on: linear-gradient(160deg, rgba(228, 214, 252, 0.92) 0%,
+    rgba(244, 222, 240, 0.92) 100%);
+  --world-btn-edge: rgba(227, 216, 248, 0.9);
+  --world-btn-shadow: 0 2px 8px rgba(138, 43, 226, 0.14);
+}
+
+#visitedMap .world-round-btn,
+#visitedMap .world-menu-toggle,
+#visitedMap .world-control:not(.world-menus),
+#visitedMap .world-menu-panel {
+  background: var(--world-btn-bg);
+  box-shadow: inset 0 0 0 1px var(--world-btn-edge), var(--world-btn-shadow);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+#visitedMap .world-round-btn:hover,
+#visitedMap .world-menu-toggle:hover,
+#visitedMap .world-menu-toggle[aria-expanded="true"],
+#visitedMap .world-osm-btn.on,
+#visitedMap .pan-lock-btn.on {
+  background: var(--world-btn-bg-on);
+}
+
+#visitedMap .pan-lock-btn.on {
+  box-shadow: 0 0 0 2px blueviolet, var(--world-btn-shadow);
+}
+
+/* the zoom buttons as one gradient bar */
+#visitedMap .leaflet-bar {
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--world-btn-bg);
+  box-shadow: inset 0 0 0 1px var(--world-btn-edge), var(--world-btn-shadow);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+#visitedMap .leaflet-bar a {
+  background: transparent;
+  border-bottom-color: var(--world-btn-edge);
+  color: blueviolet;
+}
+
+#visitedMap .leaflet-bar a:hover {
+  background: var(--world-btn-bg-on);
+}
+
+#visitedMap .leaflet-bar a.leaflet-disabled {
+  background: transparent;
+  color: #c4b6dc;
+}
+
+/* the world map's own background map (addBasemap in gpx.html, create_map/basemap.py): quiet
+   colours so the routes stay in front. Water is the only real colour, a pale lavender blue
+   (no outline: its edges include the cuts between the levels of detail); dashed lilac borders; small muted names with a soft halo.
+   While it is shown (.has-basemap: not with OpenStreetMap), the land is plain instead of
+   the rainbow arc */
+#visitedMap {
+  --bm-land: #fffdfb;
+  --bm-water: #e5e3f7;
+  --bm-river: #c8cdf0;
+  --bm-border: #d9c2e4;
+  --bm-label: #8a7fa0;
+  --bm-halo: rgba(255, 253, 251, 0.95);
+}
+
+#visitedMap.has-basemap.leaflet-container {
+  background: var(--bm-land);
+}
+
+#visitedMap .bm-water { fill: var(--bm-water); }
+#visitedMap .bm-river { stroke: var(--bm-river); }
+#visitedMap .bm-border { stroke: var(--bm-border); }
+
+/* a name centred on its place */
+#visitedMap .bm-place {
+  width: 0;
+  height: 0;
+}
+
+#visitedMap .bm-place span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-family: "Raleway", "HelveticaNeue", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--bm-label);
+  text-shadow: 0 0 3px var(--bm-halo), 0 0 3px var(--bm-halo), 0 0 6px var(--bm-halo);
+}
+
+/* the bigger cities, shown from further out: small capitals with room between the letters */
+#visitedMap .bm-place-major span {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* the touch-screen hint (filters, move button), in the middle of the map for a few seconds */
@@ -2643,11 +2904,90 @@ body.map-fullscreen-open {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
+/* the year: a see-through pill on the panel's gradient, like the filter tile's fields; its
+   open list as theirs (rounded card, lavender hover, the chosen year in violet) where the
+   browser can style it */
 .world-menu-panel select {
   height: auto;
-  margin: 0 0 0.3rem;
-  padding: 0.1rem 0.4rem;
+  margin: 0 0 0.4rem;
+  padding: 0.2rem 0.9rem;
+  border: 1px solid var(--world-btn-edge, #e3d8f8);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.7);
+  color: #3e2e57;
   font-size: 1.3rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.world-menu-panel select:hover {
+  border-color: #c4aef0;
+}
+
+.world-menu-panel select:focus {
+  outline: none;
+  border-color: blueviolet;
+  box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.15);
+}
+
+.world-menu-panel option {
+  background-color: #fff;
+  color: #3e2e57;
+}
+
+@supports (appearance: base-select) {
+  .world-menu-panel select,
+  .world-menu-panel select::picker(select) {
+    appearance: base-select;
+  }
+
+  .world-menu-panel select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .world-menu-panel select::picker-icon {
+    color: #8a7fa0;
+    font-size: 0.8em;
+    transition: transform 0.2s ease;
+  }
+
+  .world-menu-panel select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .world-menu-panel select::picker(select) {
+    margin-top: 0.3rem;
+    padding: 0.3rem;
+    border: 1px solid #e3d8f8;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(138, 43, 226, 0.15);
+  }
+
+  .world-menu-panel option {
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .world-menu-panel option::checkmark {
+    display: none;
+  }
+
+  .world-menu-panel option:hover,
+  .world-menu-panel option:focus-visible {
+    outline: none;
+    background-color: #f3edff;
+  }
+
+  .world-menu-panel option:checked {
+    color: blueviolet;
+    font-weight: 600;
+  }
 }
 
 .world-menu-panel table {
@@ -2839,7 +3179,7 @@ body.map-fullscreen-open {
   white-space: nowrap;
 }
 
-/* reverse-direction button in the upper right corner of each course map */
+/* reverse-direction button in the upper left corner of each course map, below the wind */
 .leaflet-container .reverse-btn {
   display: inline-flex;
   align-items: center;
@@ -4505,7 +4845,15 @@ html[data-theme="dark"] .student-project-header:focus { color: var(--text); }
 html[data-theme="dark"] .student-project-body-inner p { color: var(--text-muted); }
 
 /* ---------- Recipes ---------- */
-html[data-theme="dark"] #recipeSearch { border-color: var(--border); }
+html[data-theme="dark"] #recipeSearch {
+  background-color: #17141f;
+  border-color: rgba(176, 138, 245, 0.3);
+  color: var(--text); }
+html[data-theme="dark"] #recipeSearch::placeholder { color: #a99bc4; }
+html[data-theme="dark"] #recipeSearch:hover { border-color: rgba(176, 138, 245, 0.55); }
+html[data-theme="dark"] #recipeSearch:focus {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 2px rgba(176, 138, 245, 0.25); }
 html[data-theme="dark"] .filter-chip {
   background: var(--surface);
   border-color: var(--border);
@@ -4519,22 +4867,26 @@ html[data-theme="dark"] .filter-chip[aria-pressed="true"] {
   border-color: hotpink;
   color: #16151b; }
 html[data-theme="dark"] .chip-icon { color: var(--text-muted); }
-html[data-theme="dark"] .filter-chip[data-tag="vegan"]      { --chip-rgb: 108, 198, 117; }
-html[data-theme="dark"] .filter-chip[data-tag="quick"]      { --chip-rgb: 106, 172, 234; }
-html[data-theme="dark"] .filter-chip[data-tag="plan-ahead"] { --chip-rgb: 176, 138, 245; }
-html[data-theme="dark"] .filter-chip[data-tag="christmas"]  { --chip-rgb: 240, 107, 120; }
-html[data-theme="dark"] .filter-chip[data-tag="autumn"]     { --chip-rgb: 240, 149, 79; }
-html[data-theme="dark"] .filter-chip[data-tag="summer"]     { --chip-rgb: 245, 197, 66; }
+html[data-theme="dark"] .filter-chip[data-tag="vegan"]      { --chip-rgb: 108, 198, 117; --chip-rgb2: 182, 222, 98; }
+html[data-theme="dark"] .filter-chip[data-tag="quick"]      { --chip-rgb: 106, 172, 234; --chip-rgb2: 84, 214, 200; }
+html[data-theme="dark"] .filter-chip[data-tag="plan-ahead"] { --chip-rgb: 176, 138, 245; --chip-rgb2: 240, 140, 206; }
+html[data-theme="dark"] .filter-chip[data-tag="christmas"]  { --chip-rgb: 240, 107, 120; --chip-rgb2: 248, 150, 182; }
+html[data-theme="dark"] .filter-chip[data-tag="autumn"]     { --chip-rgb: 240, 149, 79;  --chip-rgb2: 232, 104, 86; }
+html[data-theme="dark"] .filter-chip[data-tag="summer"]     { --chip-rgb: 245, 197, 66;  --chip-rgb2: 248, 158, 72; }
+html[data-theme="dark"] .filter-chip[data-tag] {
+  background: linear-gradient(135deg, rgba(var(--chip-rgb), 0.07), rgba(var(--chip-rgb2), 0.1)), var(--surface);
+  border-color: rgba(var(--chip-rgb), 0.3); }
 html[data-theme="dark"] .filter-chip[data-tag]:hover,
 html[data-theme="dark"] .filter-chip[data-tag]:focus-visible {
-  background: rgba(var(--chip-rgb), 0.1);
+  background: linear-gradient(135deg, rgba(var(--chip-rgb), 0.16), rgba(var(--chip-rgb2), 0.22)), var(--surface);
   border-color: rgb(var(--chip-rgb)); }
 html[data-theme="dark"] .filter-chip:hover .chip-icon,
 html[data-theme="dark"] .filter-chip:focus-visible .chip-icon { color: rgb(var(--chip-rgb)); }
 html[data-theme="dark"] .filter-chip[data-tag][aria-pressed="true"] {
-  background: rgb(var(--chip-rgb));
-  border-color: rgb(var(--chip-rgb));
-  color: #16151b; }
+  background: linear-gradient(135deg, rgb(var(--chip-rgb)), rgb(var(--chip-rgb2))) border-box;
+  border-color: transparent;
+  color: #16151b;
+  box-shadow: 0 0 10px rgba(var(--chip-rgb), 0.35); }
 html[data-theme="dark"] .filter-chip[aria-pressed="true"] .chip-icon { color: inherit; }
 html[data-theme="dark"] .recipe-no-results { color: var(--text-muted); }
 html[data-theme="dark"] .recipe-category { color: var(--text); }
@@ -4586,6 +4938,20 @@ html[data-theme="dark"] .filters select:focus,
 html[data-theme="dark"] .sort-direction:focus {
   border-color: var(--violet);
   box-shadow: 0 0 0 2px rgba(176, 138, 245, 0.25); }
+/* the open list of a select (see .filters option in the light styles) */
+html[data-theme="dark"] .filters option {
+  background-color: #17141f;
+  color: var(--text); }
+@supports (appearance: base-select) {
+  html[data-theme="dark"] .filters select::picker(select) {
+    border-color: rgba(176, 138, 245, 0.3);
+    background: #17141f;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(138, 43, 226, 0.18); }
+  html[data-theme="dark"] .filters select::picker-icon { color: #a99bc4; }
+  html[data-theme="dark"] .filters option:hover,
+  html[data-theme="dark"] .filters option:focus-visible { background-color: rgba(176, 138, 245, 0.14); }
+  html[data-theme="dark"] .filters option:checked { color: var(--violet); }
+}
 html[data-theme="dark"] .filters button {
   background-color: #3d3750;
   color: var(--text); }
@@ -4694,6 +5060,62 @@ html[data-theme="dark"] .world-menu-panel {
   background: rgba(33, 31, 40, 0.9);
   color: var(--text); }
 html[data-theme="dark"] .leaflet-container .world-menus { background: none; }
+/* the world map's buttons as the filter tile's night sky (see #visitedMap above) */
+html[data-theme="dark"] #visitedMap {
+  --world-btn-bg: linear-gradient(160deg, rgba(42, 34, 64, 0.88), rgba(27, 24, 37, 0.88));
+  --world-btn-bg-on: linear-gradient(160deg, rgba(74, 52, 120, 0.92), rgba(42, 30, 66, 0.92));
+  --world-btn-edge: rgba(176, 138, 245, 0.28);
+  --world-btn-shadow: 0 0 12px rgba(138, 43, 226, 0.2); }
+html[data-theme="dark"] #visitedMap .world-round-btn { color: #cdbceb; }
+html[data-theme="dark"] #visitedMap .world-round-btn:hover,
+html[data-theme="dark"] #visitedMap .world-osm-btn.on,
+html[data-theme="dark"] #visitedMap .pan-lock-btn.on { color: var(--violet); }
+html[data-theme="dark"] #visitedMap .leaflet-bar a,
+html[data-theme="dark"] #visitedMap .leaflet-bar a:hover {
+  border-bottom-color: var(--world-btn-edge);
+  color: var(--violet); }
+html[data-theme="dark"] #visitedMap .leaflet-bar a { background: transparent; }
+html[data-theme="dark"] #visitedMap .leaflet-bar a:hover { background: var(--world-btn-bg-on); }
+html[data-theme="dark"] #visitedMap .leaflet-bar a.leaflet-disabled { color: #5d5470; }
+/* the background map at night: water a little darker than the land, names in lilac */
+html[data-theme="dark"] #visitedMap {
+  --bm-land: #211f28;
+  --bm-water: #18161e;
+  --bm-river: #352f4a;
+  --bm-border: #4d4262;
+  --bm-label: #a99bc4;
+  --bm-halo: rgba(33, 31, 40, 0.95); }
+/* plain land instead of the Milky Way and its stars while the background map is shown */
+html[data-theme="dark"] #visitedMap.has-basemap.leaflet-container { background: var(--bm-land); }
+html[data-theme="dark"] #visitedMap.has-basemap.leaflet-container::before { display: none; }
+/* the legend's Activities / Surfaces and the year in the Stats panel at night */
+html[data-theme="dark"] .world-legend-section > summary { color: var(--violet); }
+html[data-theme="dark"] .world-legend-section > summary:hover { box-shadow: inset 0 0 0 1px rgba(176, 138, 245, 0.55); }
+html[data-theme="dark"] .world-legend-section[open] > summary {
+  background: linear-gradient(135deg, rgba(176, 138, 245, 0.95), rgba(240, 140, 206, 0.95));
+  box-shadow: 0 0 10px rgba(176, 138, 245, 0.35);
+  color: #16151b; }
+html[data-theme="dark"] .world-menu-panel select {
+  background-color: rgba(23, 20, 31, 0.8);
+  border-color: var(--world-btn-edge);
+  color: var(--text); }
+html[data-theme="dark"] .world-menu-panel select:hover { border-color: rgba(176, 138, 245, 0.55); }
+html[data-theme="dark"] .world-menu-panel select:focus {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 2px rgba(176, 138, 245, 0.25); }
+html[data-theme="dark"] .world-menu-panel option {
+  background-color: #17141f;
+  color: var(--text); }
+@supports (appearance: base-select) {
+  html[data-theme="dark"] .world-menu-panel select::picker(select) {
+    border-color: rgba(176, 138, 245, 0.3);
+    background: #17141f;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(138, 43, 226, 0.18); }
+  html[data-theme="dark"] .world-menu-panel select::picker-icon { color: #a99bc4; }
+  html[data-theme="dark"] .world-menu-panel option:hover,
+  html[data-theme="dark"] .world-menu-panel option:focus-visible { background-color: rgba(176, 138, 245, 0.14); }
+  html[data-theme="dark"] .world-menu-panel option:checked { color: var(--violet); }
+}
 html[data-theme="dark"] .world-legend > details > summary,
 html[data-theme="dark"] .leaflet-container .world-menu-toggle,
 html[data-theme="dark"] .world-menu-panel th { color: var(--violet); }

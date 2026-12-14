@@ -2,7 +2,8 @@
   {
     "name": "Ollis Paradise",
     "file": "./assets/gpx\\According_to_Olli_this_is_paradise.gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "surface": "road",
     "elevation_gain": 274.4,
     "distance": 59.2
@@ -11,6 +12,7 @@
     "name": "Mausrunde",
     "file": "./assets/gpx\\Mausrunde.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 100.0,
     "distance": 34.6
@@ -18,6 +20,7 @@
     "name": "Hausrunde",
     "file": "./assets/gpx\\Hausrunde.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 190.2,
     "distance": 46.7
@@ -26,6 +29,7 @@
     "name": "Hilly Curvy Afterwork",
     "file": "./assets/gpx\\Hilly-curvy-afterwork.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 156.5,
     "distance": 45.2
@@ -34,6 +38,7 @@
     "name": "Schaalsee Extended",
     "file": "./assets/gpx\\Schaalsee_extended.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 581.3,
     "distance": 115.7
@@ -42,6 +47,7 @@
     "name": "Duechelsdorf Hill",
     "file": "./assets/gpx\\Intervals_and_Duechelsdorf_Hill.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 204.3,
     "distance": 47.4
@@ -50,6 +56,7 @@
     "name": "TT short",
     "file": "./assets/gpx\\Time_Trial.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 224.3,
     "distance": 51.7
@@ -58,6 +65,7 @@
     "name": "Grinau Linau Lankau",
     "file": "./assets/gpx\\Grinau-Linau-Lankau.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 719.3,
     "distance": 73.2
@@ -66,6 +74,7 @@
     "name": "70k South East",
     "file": "./assets/gpx\\70k_South_East.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 380.3,
     "distance": 72.3
@@ -74,6 +83,7 @@
     "name": "Classic East",
     "file": "./assets/gpx\\Classic_East.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 320.0,
     "distance": 69.8
@@ -82,6 +92,7 @@
     "name": "Mölln-Salem-RZ",
     "file": "./assets/gpx\\Moelln-Salem-RZ.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 370.0,
     "distance": 77.4
@@ -90,6 +101,7 @@
     "name": "Mini-Matschfuß",
     "file": "./assets/gpx\\Mini-Matschfuss.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "gravel",
     "elevation_gain": 500.0,
     "distance": 92.7
@@ -98,6 +110,7 @@
     "name": "Shortest Course On Salem Tarmac",
     "file": "./assets/gpx\\The-shortest-course-on-Salem-asphalt.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 402.8,
     "distance": 73.7
@@ -106,6 +119,7 @@
     "name": "More Salem Tarmac",
     "file": "./assets/gpx\\Salem_Asphalt.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 430.2,
     "distance": 86.2
@@ -122,6 +136,7 @@
     "name": "Don't touch Ratzeburg",
     "file": "./assets/gpx/Rund_um_Ratzeburg.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 368.8,
     "distance": 90.7
@@ -129,7 +144,8 @@
   {
     "name": "Gro\u00dfe Pl\u00f6nrunde",
     "file": "./assets/gpx/Gro\u00dfe Pl\u00f6nrunde.gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "surface": "road",
     "elevation_gain": 860.5,
     "distance": 162.5
@@ -137,7 +153,8 @@
   {
     "name": "Bungsberggegravel",
     "file": "./assets/gpx/Bungsberggegravel.gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "surface": "gravel",
     "elevation_gain": 415.6,
     "distance": 63.1
@@ -161,7 +178,8 @@
   {
     "name": "Der Dino",
     "file": "./assets/gpx/Der_Dino.gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "surface": "road",
     "elevation_gain": 180.6,
     "distance": 49.1
@@ -177,7 +195,8 @@
   {
     "name": "TdF(ranzi)",
     "file": "./assets/gpx/TdF(ranzi).gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "surface": "road",
     "elevation_gain": 541.0,
     "distance": 73.1
@@ -185,7 +204,8 @@
   {
     "name": "Selenter See",
     "file": "./assets/gpx/Selenter See.gpx",
-    "location": "Stockelsdorf",
+    "location": "Luebeck",
+    "area": "north",
     "elevation_gain": 1636.7,
     "surface": "road",
     "distance": 204.6
@@ -194,6 +214,7 @@
     "name": "Standard-Zeitmaschinenstrecke",
     "file": "./assets/gpx/Standard-Zeitmaschinenstrecke.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 267.8,
     "distance": 73.1
@@ -202,6 +223,7 @@
     "name": "Zarrentin-M\u00f6lln",
     "file": "./assets/gpx/Zarrentin-Moelln.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 748.7,
     "distance": 129.9
@@ -218,6 +240,7 @@
     "name": "Beautiful South",
     "file": "./assets/gpx/Beautiful_South.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 419.0,
     "surface": "road",
     "distance": 70.5
@@ -226,6 +249,7 @@
     "name": "CTF-Ride",
     "file": "./assets/gpx/CTF_Ride.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 827.2,
     "surface": "gravel",
     "distance": 109.1
@@ -234,6 +258,7 @@
     "name": "Eiscaf\u00e9 Bruhn",
     "file": "./assets/gpx/Eiscafe_Bruhns.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 429.8,
     "surface": "road",
     "distance": 62.5
@@ -242,6 +267,7 @@
     "name": "60k Süd",
     "file": "./assets/gpx/60kSued.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 290.8,
     "surface": "road",
     "distance": 60.4
@@ -250,6 +276,7 @@
     "name": "60k Süd 2",
     "file": "./assets/gpx/60kSued2.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 260.1,
     "surface": "road",
     "distance": 60.8
@@ -258,6 +285,7 @@
     "name": "50k Süd",
     "file": "./assets/gpx/50kSued.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 190.0,
     "surface": "road",
     "distance": 51.2
@@ -266,6 +294,7 @@
     "name": "Drägerweg-Gravel",
     "file": "./assets/gpx/Draegerweg-Gravel.gpx",
     "location": "Luebeck",
+    "area": "south",
     "elevation_gain": 320.0,
     "surface": "gravel",
     "distance": 46.2
@@ -274,6 +303,7 @@
     "name": "Gl\u00fchweinride",
     "file": "./assets/gpx/Gluehweinride.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "gravel",
     "elevation_gain": 371.2,
     "distance": 58.0
@@ -282,6 +312,7 @@
     "name": "40k ZickZack",
     "file": "./assets/gpx/40k_ZickZack.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "gravel",
     "elevation_gain": 165.0,
     "distance": 40.1
@@ -290,6 +321,7 @@
     "name": "Almost Convex",
     "file": "./assets/gpx/Almost_Convex.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 274.6,
     "distance": 72.7
@@ -298,6 +330,7 @@
     "name": "Babydrache",
     "file": "./assets/gpx/Babydrache.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 69.3,
     "distance": 33.0
@@ -306,6 +339,7 @@
     "name": "Berkenthin Klinkrade",
     "file": "./assets/gpx/Berkenthin-Klinkrade.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 165.5,
     "distance": 50.4
@@ -314,6 +348,7 @@
     "name": "Chilean",
     "file": "./assets/gpx/Chilean.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 202.8,
     "distance": 64.0
@@ -322,6 +357,7 @@
     "name": "Convex Gravel",
     "file": "./assets/gpx/Convex_Gravel.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "gravel",
     "elevation_gain": 303.0,
     "distance": 70.9
@@ -330,6 +366,7 @@
     "name": "Rund um Siebenbäumen",
     "file": "./assets/gpx/Rund_um_Siebenbaeumen.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 197.1,
     "distance": 58.3
@@ -338,6 +375,7 @@
     "name": "The Chaotic",
     "file": "./assets/gpx/The_Chaotic.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 269.2,
     "distance": 86.0
@@ -346,6 +384,7 @@
     "name": "Whale",
     "file": "./assets/gpx/Whale.gpx",
     "location": "Luebeck",
+    "area": "south",
     "surface": "road",
     "elevation_gain": 238.7,
     "distance": 70.0

@@ -34,7 +34,8 @@ For details, see the [GitHub Privacy Statement](https://docs.github.com/en/site-
 ### 3. Maps on the Cycling page (Leaflet and OpenStreetMap)
 
 The route maps run on Leaflet, which is hosted right here on this site. By default, 
-you only see the routes on a plain background, and nothing leaves this website.
+you only see the routes on a simple background map that also comes from this site (water,
+borders and place names from Natural Earth and OpenStreetMap data), and nothing leaves this website.
 
 Want the real map underneath? Click "Show OpenStreetMap" in the filter box, the map button
 on a map, or "Show map" in the small box that asks when you open a link to a single course. Only 

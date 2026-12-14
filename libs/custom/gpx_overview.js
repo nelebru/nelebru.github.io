@@ -53,7 +53,8 @@
     seen.observe(el);
   }
 
-  document.querySelectorAll('.gpx-overview > h3, .ov-body, .gpx-list-heading').forEach(reveal);
+  // the filter summary ("33 courses · Lübeck · by distance ↑") comes in with "All courses"
+  document.querySelectorAll('.gpx-overview > h3, .ov-body, .gpx-list-heading, .filter-summary').forEach(reveal);
   // the course cards all at once, as one block, every time the filter renders them anew
   const cardList = document.getElementById('gpxList');
   document.addEventListener('gpx:filtered', () => reveal(cardList));
