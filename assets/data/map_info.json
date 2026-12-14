@@ -1,20 +1,20 @@
 {
-  "last_update": "2026-11-13T13:12:32+00:00",
-  "activities": 1600,
+  "last_update": "2026-12-14T16:47:26+00:00",
+  "activities": 1609,
   "km": {
-    "unknown": 6530.1,
-    "road": 2425.7,
+    "road": 7039.9,
+    "cycle_path": 1547.4,
     "water": 762.1,
-    "cycle_path": 717.1,
-    "gravel": 258.9,
-    "unpaved": 212.0,
-    "cobbles": 26.2
+    "gravel": 723.9,
+    "unpaved": 483.4,
+    "unknown": 345.1,
+    "cobbles": 61.9
   },
   "km_by_sport": {
-    "bike": 8876.2,
-    "run": 1404.3,
+    "bike": 8904.1,
+    "run": 1411.8,
     "water": 697.5,
-    "other": 368.8,
+    "other": 363.0,
     "swim": 70.9
   }
 }
