@@ -1337,6 +1337,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // the wind comes in later; a newer call (another click meanwhile) wins
     const run = ++filterRun;
     windFilterNote.textContent = "";
+    windOnMaps = windFilter.checked;  // maps made while it is off wait for their button again
     if (!windFilter.checked) return showFiltered(filtered, min, max);
 
     const field = windFilter.closest(".wind-filter");
@@ -1347,6 +1348,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (run !== filterRun) return;
         windFilterNote.textContent = "";
         showFiltered(keep, min, max);
+        // the wind buttons turn into arrows with the speed (failures: the buttons stay)
+        showWindOnMaps().catch(err => console.error("Error loading the wind:", err));
       })
       .catch(err => {
         if (run !== filterRun) return;
@@ -1931,6 +1934,20 @@ function downloadWithDetour(card, detour, stop) {
 let windAllowed = false;
 const windCache = new Map();
 
+// Headwind first shows the wind on every course map at once (as if each wind button had
+// been clicked): the maps' loaders (addWind), keyed by card, and whether to load straight
+// away on maps made later (while the filter is on)
+const windLoaders = new Map();
+let windOnMaps = false;
+
+function showWindOnMaps() {
+  windOnMaps = true;
+  const cards = [...windLoaders.keys()];
+  // one request for all the maps there are, then each map draws its arrow
+  return fetchWinds(cards.map(card => L.latLngBounds(card.course.latlngs).getCenter()))
+    .then(() => cards.forEach(card => windLoaders.get(card)()));
+}
+
 function fetchWind(center) {
   const lat = center.lat.toFixed(2), lon = center.lng.toFixed(2);
   const key = `${lat},${lon}`;
@@ -2140,6 +2157,9 @@ function addWind(card) {
     line.hidden = false;
   }
   card.addEventListener("course:reversed", render);
+
+  windLoaders.set(card, load);
+  if (windOnMaps) load();
 }
 
 /* ---------- Road surfaces ---------- */

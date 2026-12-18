@@ -1,4 +1,16 @@
 papers:
+  - title: "Transdiagnostic Analysis of Facial Expressions Recorded from Patients During Psychiatric Interviews"
+    authors: "Lea Mineur, Christina Andreou, Marco Heide, Sofia Eickhoff, Mihai Avram, Kaja Berg, Kristina Sophie Hedelt, Giorgos Giannakakis, Léon Franzen, Frederike Buschmann, Frederike Schröpfer, Svea Horstmann, Maia Zhorzholiani, Helena Victoria Rogg, <b>Nele Sophie Brügge</b>, Bartosz Zurowski, Stefan Borgwardt, Heinz Handels, Alexandra Korda"
+    venue: "Frontiers in Psychiatry, vol. 17, 1985330, 2026."
+    paper_link: "https://doi.org/10.3389/fpsyt.2026.1985330"
+    selected: n
+
+  - title: "PRISMA: Differentially Private Synthetic In-Car Telemetry via Differentiable Simulation"
+    authors: "Kilian Zeiseweis, <b>Nele Sophie Brügge</b>, Marven Kummerfeldt, Ali Raza, Esfandiar Mohammadi"
+    venue: "arXiv preprint arXiv:2610.35521, 2026."
+    paper_link: "https://arxiv.org/abs/2610.35521"
+    selected: n
+
   - title: "Revealing Eye-dentity: Foundation Models Enable Re-identification from Retinal OCT"
     authors: "Marc S Seibel, <b>Nele Brügge</b>, Timo Kepp, Bennet Kahrs, Jan Ehrhardt, Heinz Handels"
     venue: "Bildverarbeitung für die Medizin 2026: Proceedings, German Conference on Medical Image Computing, Luebeck, 2026"

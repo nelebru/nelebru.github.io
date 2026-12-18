@@ -5,14 +5,14 @@
   xmlns="http://www.topografix.com/GPX/1/1"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ns2="http://www.garmin.com/xmlschemas/GpxExtensions/v3">
   <metadata>
-    <name>Katjas Tour ab Riesebusch</name>
+    <name>Riesebusch Gravel</name>
     <link href="connect.garmin.com">
       <text>Garmin Connect</text>
     </link>
     <time>2024-10-30T20:05:59.000Z</time>
   </metadata>
   <trk>
-    <name>Katjas Tour ab Riesebusch</name>
+    <name>Riesebusch Gravel</name>
     <trkseg>
       <trkpt lat="53.92754998058081" lon="10.700154947116971">
         <ele>24.17</ele>

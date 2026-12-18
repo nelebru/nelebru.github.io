@@ -583,6 +583,19 @@
     ctx.globalAlpha = 1;
   }
 
+  // her ponytail, behind the head at (hx, hy) (radius 2.8, facing right), as a pink
+  // teardrop; sway moves its tip up and down (negative: it flies up, as in the jump)
+  function drawPonytail(hx, hy, sway) {
+    const ax = hx - 2, ay = hy - 1.4;  // the hair tie, at the back of the head
+    const tx = ax - 6.5, ty = ay + 3.5 + sway;
+    ctx.beginPath();
+    ctx.moveTo(ax + 0.6, ay - 1.4);
+    ctx.quadraticCurveTo(ax - 3.5, ay - 2.6, tx, ty);
+    ctx.quadraticCurveTo(ax - 2.5, ay + 1.4, ax + 0.4, ay + 1.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   // a small line drawing of a bike with a pink rider (or parked, waiting), always the
   // same size
   function drawBike(bs, rider) {
@@ -619,6 +632,17 @@
     line([[3, -30], [8, -25], [10.5, -20.5]]);
     ctx.fillStyle = pink;
     ctx.beginPath(); ctx.arc(5.5, -34, 2.8, 0, Math.PI * 2); ctx.fill();
+    drawPonytail(5.5, -34, Math.sin(crank * 2));  // bouncing with the pedalling
+    // a white helmet over the top of the head, a little longer at the back (the ponytail
+    // comes out from under it), tipped slightly forward
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(5.2, -34.4, 3.9, 3.3, 0.15, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -705,6 +729,10 @@
     else line([[-9, -19], [2, -23], [11, -20]]);
     ctx.fillStyle = pink;
     ctx.beginPath(); ctx.arc(3, -29, 2.8, 0, Math.PI * 2); ctx.fill();
+    drawPonytail(3, -29,
+      pos.pose === 'jump' ? -3 :
+      pos.pose === 'run' ? 1.2 * Math.sin(pos.stride * Math.PI * 2) :
+      0.8 * Math.sin(t * 5));  // fluttering in the wind on the waves
     ctx.restore();
   }
 
